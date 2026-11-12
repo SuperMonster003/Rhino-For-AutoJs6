@@ -6,9 +6,6 @@
 
 package org.mozilla.javascript;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.HashSet;
@@ -76,54 +73,19 @@ public class InterfaceAdapter {
             adapter = new InterfaceAdapter(cf, cl);
             cache.cacheInterfaceAdapter(cl, adapter);
         }
-        return newInterfaceProxy(adapter.proxyHelper, cf, adapter, object, topScope);
-    }
-
-    private static Object newInterfaceProxy(
-            Object proxyHelper,
-            final ContextFactory cf,
-            final InterfaceAdapter adapter,
-            final Object target,
-            VarScope topScope) {
-        Constructor<?> c = (Constructor<?>) proxyHelper;
-
-        InvocationHandler handler =
-                new InvocationHandler() {
-                    @Override
-                    public Object invoke(Object proxy, Method method, Object[] args) {
-                        // In addition to methods declared in the interface, proxies
-                        // also route some java.lang.Object methods through the
-                        // invocation handler.
-                        if (method.getDeclaringClass() == Object.class) {
-                            String methodName = method.getName();
-                            if ("equals".equals(methodName)) {
-                                Object other = args[0];
-                                // Note: we could compare a proxy and its wrapped function
-                                // as equal here but that would break symmetry of equal().
-                                // The reason == suffices here is that proxies are cached
-                                // in ScriptableObject (see NativeJavaObject.coerceType())
-                                return Boolean.valueOf(proxy == other);
-                            }
-                            if ("hashCode".equals(methodName)) {
-                                return Integer.valueOf(target.hashCode());
-                            }
-                            if ("toString".equals(methodName)) {
-                                return "Proxy[" + target.toString() + "]";
-                            }
-                        }
-                        return adapter.invoke(cf, target, topScope, proxy, method, args);
-                    }
-                };
-        Object proxy;
-        try {
-            proxy = c.newInstance(handler);
-        } catch (InvocationTargetException ex) {
-            throw Context.throwAsScriptRuntimeEx(ex);
-        } catch (IllegalAccessException | InstantiationException ex) {
-            // Should not happen
-            throw new IllegalStateException(ex);
-        }
-        return proxy;
+        // AutoJs6 (VMBridge): the proxy is made by VMBridge.instance as before the upstream merge
+        // of 2026-07 (upstream
+        // 1c9616028 makes it in this class). The host overrides newInterfaceProxy in
+        // VMBridge_custom: an exception thrown
+        // by a callback on the UI thread ends the script instead of the process, and the
+        // WrapFactory of the creating script
+        // is used for the call (AutoJs6 feedback-680 P22, memory P4.4).
+        // zh-CN: 代理由 VMBridge.instance 创建, 与 2026-07 上游合并之前一致 (上游 1c9616028 改为在本类创建). 宿主在
+        // VMBridge_custom 中覆写
+        // newInterfaceProxy: UI 线程上回调抛出的异常只结束脚本而不是进程, 调用时使用创建脚本的 WrapFactory (AutoJs6 feedback-680
+        // P22, memory P4.4).
+        return VMBridge.instance.newInterfaceProxy(
+                adapter.proxyHelper, cf, adapter, object, topScope);
     }
 
     /**

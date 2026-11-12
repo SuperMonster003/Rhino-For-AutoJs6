@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
@@ -131,5 +133,34 @@ class AutoJsCompatibilityTest {
         }
         assertNull(Context.getCurrentContext());
         assertNull(VMBridge.instance.getContext(VMBridge.instance.getThreadContextHelper()));
+    }
+
+    /**
+     * A JS function given where a Java interface is expected becomes a proxy made by {@code
+     * VMBridge.instance}: AutoJs6 overrides {@code newInterfaceProxy} in its {@code
+     * VMBridge_custom} to keep an exception of a callback on the UI thread from ending the process
+     * (AutoJs6 feedback-680 P22). The upstream merge of 2026-07 made the proxy in InterfaceAdapter
+     * and left the override unused.
+     */
+    @Test
+    void interfaceProxiesAreMadeByVmBridge() {
+        RunnableHolder holder = new RunnableHolder();
+        try (Context cx = Context.enter()) {
+            TopLevel scope = cx.initStandardObjects();
+            ScriptableObject.putProperty(scope, "holder", Context.javaToJS(holder, scope));
+            cx.evaluateString(scope, "holder.hold(function () {})", "interface-proxy", 1, null);
+        }
+        assertTrue(Proxy.isProxyClass(holder.runnable.getClass()));
+        assertSame(
+                VMBridge.instance.getClass(),
+                Proxy.getInvocationHandler(holder.runnable).getClass().getEnclosingClass());
+    }
+
+    public static final class RunnableHolder {
+        Runnable runnable;
+
+        public void hold(Runnable runnable) {
+            this.runnable = runnable;
+        }
     }
 }
