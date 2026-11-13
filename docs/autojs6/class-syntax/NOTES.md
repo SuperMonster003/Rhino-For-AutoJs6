@@ -1234,3 +1234,79 @@ promise.js / `PromiseConstructor` 定制点的去向:
 ### 证据与清理
 
 证据目录只留文本: 微基准原始输出 (`jmh/`) 与 jmh jar 的 sha256 (`jmh-jars.sha256`), 全量日志与失败清单, 门禁输出, 竞争探针, jar 的 sha256 / 条目差异 / slim 核对, 宿主克隆与共享工作区的构建日志, 设备日志, `AGENTS.md` 副本与 sha256. jar 都能由提交重建, 不保留. 清理结果写在最终汇报与看板.
+
+
+## Q68 async 取栈 (2026-11-13, 子会话 paper-rhino-fix)
+
+来源: 3-Paper 主题 Q90 = A (宿主回归 `tools/paper-pdf/device_regression.py` 的 `sync.beforeAwait` 在全部设备上失败, 交接见 3-Paper 共享笔记 `paper-integ-handoff.md` 缺陷 1). 解释模式下, async 函数第一个 `await` 之前的嵌套调用里取 `new Error().stack` 抛 `ArrayIndexOutOfBoundsException` (`InterpreterData.getLineNumberFromPc` <- `AInterpreter.getScriptStackElements` <- `RhinoException.getScriptStack`), 编译模式正常. 证据目录 `build/upstream-sync/paper-rhino-fix-20261113/` (git 忽略).
+
+### 根因
+
+三处, 前两处是上游缺陷, 第三处是 P9 的 async 实现.
+
+1. `CodeGenerator.updateLineNumber` 把行号写进 `InterpreterData.firstLinePC` (上游自 2008 年起; 字段注释是 "PC for the first LINE icode"). `CallFrame` 构造时用它初始化 `pcSourceLineStart`, 帧在执行第一条 LINE 之前取栈就把行号当 pc 读 icode: 行号 >= icode 长度时越界, 否则读出别的字节当行号 (小脚本里得到 `s.js:1505`). 普通函数一进来就执行 LINE, 看不出来; async 函数体在外层帧的 GENERATOR 指令里同步运行, 外层帧还没执行过 LINE, 所以首段必现. 生成器的外层帧只创建生成器对象, 不运行函数体, 所以 async 生成器首段本来就对.
+2. `ACallFrame` 的复制构造 `parentPC = parentFrame.parentPC`, 取的是父帧的 parentPC (祖父帧里的 pc), 应是被复制帧自己的 `parentPC`. 续体恢复 (`cloneFrozen`) 之后, 嵌套调用里取栈同样越界或行号错 (探针: 长脚本 Index 1551 / length 19, 短脚本 `a` 帧第 7 行应为第 8 行). 宿主的 `continuation.await` 走这条路径.
+3. 解释模式 async 首段的栈比编译模式多一层: `resumeGenerator` 把函数体帧接在 `cx.lastInterpreterFrame` 后面, 而这时它是外层帧 (正在执行 GENERATOR 的那个), 于是外层帧 (同名, 行号是函数的第一行) 出现两次, 调用者在它后面. 编译模式与 V8 都是函数体帧直接接调用者.
+
+### 改法
+
+- `CodeGenerator`: `firstLinePC = iCodeTop + 1`, 即第一条 LINE 的操作数位置, 与 `DoLineChange` 里 `pcSourceLineStart = frame.pc` (指向操作数) 一致. 钩子 1 行.
+- `ACallFrame` 复制构造: `parentPC = original.parentPC`. 钩子 1 行.
+- `Interpreter.generatorCreate` 的 async 分支: 启动函数体前把 `cx.lastInterpreterFrame` 临时换成外层帧的调用者 (`parentFrame`, 没有时是 `previousInterpreterFrame`), finally 还原. 这样函数体帧直接接到调用者, 与编译模式一致. `previousInterpreterFrame` 只用于取栈与退出时恢复 `lastInterpreterFrame`, 换的时间只在 `AsyncRuntime.start` 期间. 钩子 7 行.
+- 合计 9 行, HOOKS 1074 -> 1083 (async 338 -> 347).
+
+已知的小差别 (不改): async 函数由 Java 调起 (例如 `forEach` 的回调) 时, 取栈的分组比 `interpretLoop` 的 Java 帧少一组; `getScriptStack` 的输出顺序仍然正确, 只有 `getPatchedStack` (Java 栈里插 JS 行) 把这几行放早一个 Java 帧.
+
+### 回归测试
+
+`rhino/src/test/java/org/mozilla/javascript/tests/classsyntax/AsyncStackTest.java` 10 例. 每例在 `leaf` 里取一次 `new Error('x').stack`, 经 `middle` 嵌套调用, 把每帧写成 `name:line` 比对; 解释 / 编译两模式同一断言 (`AsyncScripts.assertLog`), 期望值就是编译模式的栈.
+
+- async 函数 await 前后, 函数位于 120 行之后 (修前越界), 箭头函数, class 方法, 对象字面量方法, async 生成器 (await 前, await 后, yield 后由 `then` 回调恢复), 嵌套 async 调用, 引擎错误 (ReferenceError 的 `lineNumber` 与 `stack`).
+- 续体两例 (只有解释模式): 捕获后恢复, 在恢复后的嵌套调用里取栈, 短脚本与 120 行之后各一例 (修前越界).
+- 修前 9 例失败 (async 生成器那例首段本来就对); 修后 10 例通过.
+- `new Error().lineNumber` 两种模式都是 0 (上游行为), 所以引擎错误那例用 ReferenceError.
+- 解释模式 `return f()` 是尾调用, 中间帧不进栈 (上游既有行为), 用例写成 `var s = f(); return s;`.
+
+### 附带观察 (不改)
+
+rhino-tools shell (`tools.shell.Main -opt -1`) 里, 跨 Java 调用嵌套 (例如 `map` 回调里再调函数) 时第三个解释器栈组起丢失, 与 class / async 无关; 普通嵌入 (宿主的用法) 正常. 登记为附录 C Q69 (A 不修, 已按推荐先行待确认).
+
+### 进度
+
+- 0214ec2cf: 修复, `AsyncStackTest`, HOOKS 合计 1083, fork changelog 2026-11-13 一条 (10 语言). 定向测试集 (JDK 21): `:rhino` 731 例 0 失败 (`classsyntax` 包, 门禁四类, `ArraySpreadTest`, `ClassInstructionsTest`, 栈与续体相关 10 类), `:rhino-tools` `DimLineNumbersTest` 1 例, `:tests` 47 例 0 失败 (class / async 的 test262 四类, `StackTraceTest`, `GeneratorStackTraceTest`, `ContinuationComparisonTest`, `InterpreterFunctionPeelingTest` 等), 命令在 `targeted-cmd.txt`.
+- 全量 (JDK 21 五模块 `--rerun-tasks`, 26 分 28 秒; 全部模块 `spotlessCheck` 通过): 175120 例 27 失败 21 跳过; 对基线 Q64 优化 175109 / 27 / 21 按名字对照, 27 项逐条同名, 新增失败 0; 多出的 11 例是 `AsyncStackTest` 10 例与 66c8c4193 (feedback-680 P22) 的 `AutoJsCompatibilityTest` 1 例 (`full-failures.txt`, `now.names` 对 `base.sorted`). 跑的时候本机负载 100% (宿主克隆同时在构建, 另有其他会话的模拟器), 没有超时类失败.
+- jar: JDK 25 shadowJar @ 0214ec2cf, sha256 `30cc816095e700db5eac3f9d54f4ae9f06fec6af5aaa504c11f4683f22100fd9`, 3527561 字节. 对宿主原 jar `42ed3645` (66c8c4193 构建) 条目 1549 -> 1549, 新增 0, 删除 0, 改动 151, 全是 `Interpreter` 与它的 `Do*` 指令类, `ACallFrame`, `CodeGenerator` (`jar-diff.txt`); slim 排除项 331 -> 331 (`slim-check.txt`).
+- JVM 复现 (`jvm-repro.txt`): 旧 jar `-opt -1` 越界 (Index 123 / length 72), 新 jar `-opt -1` 与 `-opt 9` 都正常.
+- 宿主 6e4950fa3c: 只换 jar, 加 6.8.1 changelog 修复条目 (10 语言) 与审过的翻译基线. 宿主隔离克隆 (bac55ac + 本 jar, VERSION_BUILD 6641): `:app:testAppDebugUnitTest` 7314 例 2 失败 27 跳过 (`ScriptModuleArityTest` 的 camera.* 与依赖它的 `PickResultTypeInitOrderTest`, 与 feedback-680 P21 的基线相同), `assembleAppDebug` / `assembleInrtDebug` 通过.
+- 3-Paper 回归: AVD_API_33 只读实例, 宿主克隆的 debug 包加 3-Paper 插件导出副本 (9787041, versionCode 24) 的 debug 包, `tools/paper-pdf/device_regression.py --ocr-sample`: 带 Rapid OCR 与不带各一遍, 都是 41 PASS / 0 FAIL / 2 SKIP, `sync.beforeAwait` 由 FAIL 变 PASS, 其余与 paper-integ 的 40 / 1 / 2 相同 (`avd-reg-ocr.log` / `avd-reg-noocr.log`).
+- 设备用例 (fork AGENTS.md 第五节, 宿主克隆的 `tools/rhino/device_rhino_check.py --install` 与 `--inrt`): 预置 AVD `AVD_API_24` (x86, legacy dx) 与 `AVD_API_33` (x86_64) 只读实例并行, 两台都是 `RhinoAsyncDeviceTest` 27 / 27, `RhinoClassSyntaxDeviceTest` 15 / 15, inrt 27 / 27; 默认 Rhino 集 API 24 73 通过, API 33 71 通过 2 跳过 (跳过项同 P9.6). 结果写在 ROADMAP 附录 B "第三次 jar 复跑" (`device-*.log`).
+
+### 微基准
+
+修复只动解释器: async 函数每次启动多两次字段写入与一个 try / finally (`generatorCreate`), 每次 await 不变; 取栈起点与续体帧复制只在取栈与恢复时用到. 编译模式没有改动, 所以只测解释模式. jar 都带 104a623db 的基准: `jmh-base.jar` 是 66c8c4193 (修前), `jmh-fix.jar` 是它加本修复 (`jmh-jars.sha256`).
+
+- `jmh_alternate.py` (AGENTS.md 7.2 第 8 项的做法) 两遍都因负载作废, 不采用: 第一遍负载全程 100 (`jmh/invalid-load100/`, `awaitSettled` 解释 913.16 对 1031.77, 误差 345 / 365), 第二遍负载中位数 55, 最大 100 (`jmh/invalid-load55/`, 428.17 对 273.23, 误差 103 / 42). 两个方向的差别都远大于修复可能带来的变化, 是负载造成的. 两遍的分配都是 320.4 B/op, 修前修后相同. 当天下午本机一直有其他会话的模拟器与构建 (一个 qemu 占整机约 70%), 负载降不到 25 以下.
+- 改用进程内交替计时 (`jmh/alt/AltBench.java`, JDK 21): 每个 jar 一个类加载器, 各自的 Context 与作用域, 解释模式, 语言版本 200, 调用方式同 `ClassBenchmark` (调用函数后 `processMicrotasks`). 每方暖机 20 秒, 之后每轮各跑 1 秒, 顺序逐轮颠倒, 共 31 轮, 看每轮比值的中位数. 负载在同一轮里同时落在各方身上, 比值比分开的 JMH fork 稳. 第三方是同一个 jar 的第二份 (A/A 对照), 它与第一方的比值就是这台机器上的噪声. 先后两遍分别以修前和修后打头 (`<基准>-baseFirst.txt` / `<基准>-fixFirst.txt`), "低负载轮" 是三方都不超过各自最小值 1.3 倍的轮 (`jmh/alt/altstat.py`).
+
+| 基准 (us/op, 每次调用 1000 次 await) | 打头 | 轮数 | 修前 | 修后 | 修后对修前 | A/A 对照 |
+|---|---|---:|---:|---:|---:|---:|
+| `awaitSettled` | 修前 | 31 | 283.29 | 284.60 | +0.33% | +1.67% |
+| `awaitSettled` (低负载轮) | 修前 | 24 | 276.44 | 282.36 | +0.86% | +1.99% |
+| `awaitSettled` (第 1 - 29 轮负载很重) | 修后 | 31 | 668.59 | 644.11 | -1.46% | +7.65% |
+| `awaitPending` (多数轮负载很重) | 修前 | 31 | 5561.74 | 4790.19 | -4.06% | -3.55% |
+| `awaitPending` (低负载轮) | 修前 | 7 | 2702.85 | 2648.70 | +1.56% | +1.97% |
+| `awaitPending` | 修后 | 31 | 2705.72 | 2453.82 | -8.95% | +7.36% |
+| `awaitPending` (低负载轮) | 修后 | 23 | 2661.03 | 2433.23 | -8.95% | +6.41% |
+
+A/A 对照说明打头的一方往往更快 (位置效应, 修后打头那两遍尤其明显), 所以修前打头时 "修后对修前" 偏正, 修后打头时偏负. 两遍合起来可以消去它: 设 r1 是修前打头那遍每轮 "修后 / 修前" 的中位数, r2 是修后打头那遍每轮 "修前 / 修后" 的中位数, 修后对修前 = sqrt(r1 / r2) - 1, 排第二的位置效应 = sqrt(r1 * r2) - 1. 结果: `awaitSettled` 全部轮 -0.57% (位置效应 +0.90%), 低负载轮 -2.66% (+3.62%, 修后打头那遍只有 2 轮低负载); `awaitPending` 全部轮 -6.53% (+2.65%), 低负载轮 -3.84% (+5.61%).
+
+结论: 修后对修前的变化落在 A/A 对照与位置效应的噪声之内, 消去位置效应后两个基准都不慢 (-0.6% 到 -6.5%, 修后略快也只是噪声, 不算改进), 低于 10% 门槛, 不需要优化. 与分析一致: 每次 await 的路径没有变, async 函数启动多出的几条指令在 1000 次 await 里摊薄. 低负载轮的绝对值 (约 280 us) 高于 Q64 优化那一遍 JMH 的 203 us, 原因是本机负载与反射调用, 只比较同一轮里的比值.
+
+### 给宿主的注意点
+
+- 用户可见: 解释模式 (宿主默认) 下 async 函数第一个 await 之前取栈不再抛错, 栈与编译模式一致 (少了重复的外层帧); 续体恢复后取栈的行号也对了. 宿主 changelog 6.8.1 修复一条 (宿主 6e4950fa3c, 3-Paper Q120 已按推荐先行).
+- 普通函数, 生成器, 编译模式的栈不变 (`StackTraceTest` 等通过). 宿主 `PdfError` 等读 `.stack` 的模块错误不必再改.
+
+### 证据与清理
+
+证据目录只留文本: 定向与全量测试日志与失败清单, jar 的 sha256 / 条目差异 / slim 核对 / 宿主原 jar sha256, JVM 复现, 宿主克隆的单测与构建日志, AVD 回归与设备用例日志, 微基准原始输出 (含 `jmh/alt/` 的交替计时源码与统计脚本) 与 jmh jar 的 sha256 (`jmh-jars.sha256`). jar 与 jmh jar 都能由提交重建, 不保留. 宿主克隆, 插件导出副本, 基线克隆随会话清理删除.
