@@ -72,6 +72,7 @@ AutoJs6 从 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar` 引用完整 JAR. 宿主
 * `修复` 解释模式下 async 函数的调用栈: 第一个 `await` 之前在嵌套调用里取 `new Error().stack` 不再抛出 `ArrayIndexOutOfBoundsException`, 栈帧与行号和编译模式一致; 续体恢复之后在嵌套调用里取栈也不再出错
 * `修复` 调试时 `debugger` 语句停在它自己所在的行, 不再显示为上一条语句的行
 * `修复` 续体 (协程) 恢复后, 调试器重新收到各层函数与脚本顶层的进入事件, 进入与退出成对, 调用栈不再缺帧
+* `修复` 解释模式不生成调试信息时 (rhino-tools shell 的默认设置, 或嵌入方调用了 `setGeneratingDebug(false)`), 由 Java 调用进入的函数 (例如 `Array.prototype.map` 的回调) 以 `return f()` 结尾时, 调用栈不再丢掉最外层的栈帧 (例如脚本顶层); `callFunctionWithContinuations` 调起的函数这样结尾时, 被调用的函数也能捕获续体
 
 ### 2026-11-03
 

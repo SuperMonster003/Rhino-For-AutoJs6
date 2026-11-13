@@ -25,6 +25,10 @@
         {
           "category": "fix",
           "text": "續體 (協程) 恢復後, 除錯器重新收到各層函式與指令碼頂層的進入事件, 進入與離開成對, 呼叫堆疊不再缺少框架"
+        },
+        {
+          "category": "fix",
+          "text": "解譯模式不產生除錯資訊時 (rhino-tools shell 的預設設定, 或嵌入方呼叫了 `setGeneratingDebug(false)`), 由 Java 呼叫進入的函式 (例如 `Array.prototype.map` 的回呼) 以 `return f()` 結尾時, 呼叫堆疊不再遺失最外層的堆疊框架 (例如指令碼頂層); `callFunctionWithContinuations` 呼叫的函式這樣結尾時, 被呼叫的函式也能擷取續體"
         }
       ]
     },

@@ -25,6 +25,10 @@
         {
           "category": "fix",
           "text": "Tras reanudar una continuación (corrutina), el depurador vuelve a recibir los eventos de entrada de cada función y del nivel superior del script: entradas y salidas quedan emparejadas y la pila de llamadas ya no pierde marcos"
+        },
+        {
+          "category": "fix",
+          "text": "Llamadas de cola en modo interpretado sin información de depuración (el valor predeterminado del shell de rhino-tools, o cuando la aplicación anfitriona llama a `setGeneratingDebug(false)`): cuando una función llamada desde Java (por ejemplo una devolución de llamada de `Array.prototype.map`) termina con `return f()`, la pila de llamadas ya no pierde su marco más externo (como el nivel superior del script), y cuando una función llamada por `callFunctionWithContinuations` termina así, la función a la que llama puede capturar una continuación"
         }
       ]
     },

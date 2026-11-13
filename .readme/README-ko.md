@@ -72,6 +72,7 @@ AutoJs6는 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar`의 전체 JAR을 참조�
 * `수정` 인터프리터 모드에서 async 함수의 호출 스택: 첫 번째 `await` 전에 중첩 호출에서 `new Error().stack`을 가져와도 더 이상 `ArrayIndexOutOfBoundsException`이 발생하지 않으며, 프레임과 줄 번호가 컴파일 모드와 같습니다. 컨티뉴에이션을 재개한 뒤 중첩 호출에서 스택을 가져올 때도 더 이상 실패하지 않습니다
 * `수정` 디버깅할 때 `debugger` 문이 이전 문의 줄이 아니라 자신의 줄에서 멈춥니다
 * `수정` 컨티뉴에이션 (코루틴)을 재개한 뒤 디버거가 각 함수와 스크립트 최상위의 진입 이벤트를 다시 받아, 진입과 종료가 짝을 이루고 호출 스택에서 프레임이 빠지지 않습니다
+* `수정` 디버그 정보를 생성하지 않는 인터프리터 모드 (rhino-tools 셸의 기본값, 또는 임베더가 `setGeneratingDebug(false)`를 호출한 경우)의 꼬리 호출: Java에서 호출된 함수 (예: `Array.prototype.map`의 콜백)가 `return f()`로 끝나도 호출 스택에서 가장 바깥쪽 프레임 (스크립트 최상위 등)이 더 이상 빠지지 않습니다. `callFunctionWithContinuations`로 호출된 함수가 이렇게 끝나는 경우에도 그 함수가 호출한 함수에서 컨티뉴에이션을 캡처할 수 있습니다
 
 ### 2026-11-03
 

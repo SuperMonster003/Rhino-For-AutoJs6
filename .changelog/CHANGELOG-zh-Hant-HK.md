@@ -25,6 +25,7 @@
 * `修復` 解釋模式下 async 函數的調用棧: 第一個 `await` 之前在嵌套調用裡取 `new Error().stack` 不再拋出 `ArrayIndexOutOfBoundsException`, 棧幀與行號和編譯模式一致; 續體恢復之後在嵌套調用裡取棧也不再出錯
 * `修復` 調試時 `debugger` 語句停在它自己所在的行, 不再顯示為上一條語句的行
 * `修復` 續體 (協程) 恢復後, 調試器重新收到各層函數與腳本頂層的進入事件, 進入與退出成對, 調用棧不再缺幀
+* `修復` 解釋模式不生成調試資訊時 (rhino-tools shell 的預設設定, 或嵌入方調用了 `setGeneratingDebug(false)`), 由 Java 調用進入的函數 (例如 `Array.prototype.map` 的回調) 以 `return f()` 結尾時, 調用棧不再丟掉最外層的棧幀 (例如腳本頂層); `callFunctionWithContinuations` 調起的函數這樣結尾時, 被調用的函數也能捕獲續體
 
 # 2026-11-03
 

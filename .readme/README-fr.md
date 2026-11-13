@@ -72,6 +72,7 @@ Cet historique consigne par date les changements de maintenance de cette variant
 * `Correction` Piles d'appels des fonctions async en mode interprété: lire `new Error().stack` dans un appel imbriqué avant le premier `await` ne lève plus `ArrayIndexOutOfBoundsException`, et les cadres et numéros de ligne sont les mêmes qu'en mode compilé. Lire la pile dans un appel imbriqué après la reprise d'une continuation n'échoue plus non plus
 * `Correction` Au débogage, une instruction `debugger` s'arrête sur sa propre ligne et non plus sur celle de l'instruction précédente
 * `Correction` Après la reprise d'une continuation (coroutine), le débogueur reçoit de nouveau les événements d'entrée de chaque fonction et du niveau supérieur du script: entrées et sorties restent appariées et la pile d'appels ne perd plus de cadres
+* `Correction` Appels terminaux en mode interprété sans informations de débogage (par défaut dans le shell rhino-tools, ou après un appel de `setGeneratingDebug(false)` par l'application hôte): quand une fonction appelée depuis Java (par exemple un rappel de `Array.prototype.map`) se termine par `return f()`, la pile d'appels ne perd plus son cadre le plus externe (comme le niveau supérieur du script), et quand une fonction appelée par `callFunctionWithContinuations` se termine ainsi, la fonction qu'elle appelle peut encore capturer une continuation
 
 ### 2026-11-03
 

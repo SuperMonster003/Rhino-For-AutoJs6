@@ -72,6 +72,7 @@ Este historial registra por fecha los cambios de mantenimiento de esta bifurcaci
 * `Corrección` Pilas de llamadas de las funciones async en modo interpretado: leer `new Error().stack` en una llamada anidada antes del primer `await` ya no lanza `ArrayIndexOutOfBoundsException`, y los marcos y números de línea coinciden con el modo compilado. Leer la pila en una llamada anidada tras reanudar una continuación tampoco falla ya
 * `Corrección` Al depurar, una sentencia `debugger` se detiene en su propia línea y no en la de la sentencia anterior
 * `Corrección` Tras reanudar una continuación (corrutina), el depurador vuelve a recibir los eventos de entrada de cada función y del nivel superior del script: entradas y salidas quedan emparejadas y la pila de llamadas ya no pierde marcos
+* `Corrección` Llamadas de cola en modo interpretado sin información de depuración (el valor predeterminado del shell de rhino-tools, o cuando la aplicación anfitriona llama a `setGeneratingDebug(false)`): cuando una función llamada desde Java (por ejemplo una devolución de llamada de `Array.prototype.map`) termina con `return f()`, la pila de llamadas ya no pierde su marco más externo (como el nivel superior del script), y cuando una función llamada por `callFunctionWithContinuations` termina así, la función a la que llama puede capturar una continuación
 
 ### 2026-11-03
 

@@ -25,6 +25,7 @@
 * `修復` 解譯模式下 async 函式的呼叫堆疊: 第一個 `await` 之前在巢狀呼叫裡取 `new Error().stack` 不再擲出 `ArrayIndexOutOfBoundsException`, 堆疊框架與行號和編譯模式一致; 續體恢復之後在巢狀呼叫裡取堆疊也不再出錯
 * `修復` 除錯時 `debugger` 陳述式停在它自己所在的行, 不再顯示為上一個陳述式的行
 * `修復` 續體 (協程) 恢復後, 除錯器重新收到各層函式與指令碼頂層的進入事件, 進入與離開成對, 呼叫堆疊不再缺少框架
+* `修復` 解譯模式不產生除錯資訊時 (rhino-tools shell 的預設設定, 或嵌入方呼叫了 `setGeneratingDebug(false)`), 由 Java 呼叫進入的函式 (例如 `Array.prototype.map` 的回呼) 以 `return f()` 結尾時, 呼叫堆疊不再遺失最外層的堆疊框架 (例如指令碼頂層); `callFunctionWithContinuations` 呼叫的函式這樣結尾時, 被呼叫的函式也能擷取續體
 
 # 2026-11-03
 

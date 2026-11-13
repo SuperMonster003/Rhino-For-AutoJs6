@@ -25,6 +25,10 @@
         {
           "category": "fix",
           "text": "After a continuation (coroutine) is resumed, the debugger receives the enter events of every function and of the top level of the script again, so enters and exits stay paired and no frames are missing from the call stack"
+        },
+        {
+          "category": "fix",
+          "text": "Tail calls in interpreted mode without debug information (the default of the rhino-tools shell, or after an embedder calls `setGeneratingDebug(false)`): when a function entered from Java (for example a callback of `Array.prototype.map`) ends with `return f()`, the call stack no longer loses its outermost frame (such as the top level of the script), and when a function called by `callFunctionWithContinuations` ends this way, the function it calls can still capture a continuation"
         }
       ]
     },

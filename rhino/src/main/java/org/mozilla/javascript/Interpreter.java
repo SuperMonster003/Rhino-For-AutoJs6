@@ -2874,6 +2874,12 @@ public final class Interpreter extends AInterpreter<CallFrame, InterpreterData<?
                         // why
                         // it is being done here.
                         exitFrame(cx, frame, null);
+                        // AutoJs6: async: the first frame of a Java call is replaced, the frame
+                        // AutoJs6: async: before the group is the one before it, not itself (Q69).
+                        if (callParentFrame == null) { // AutoJs6: async
+                            cx.lastInterpreterFrame = // AutoJs6: async
+                                    frame.previousInterpreterFrame; // AutoJs6: async
+                        } // AutoJs6: async
                     }
 
                     CallFrame calleeFrame =
@@ -2893,7 +2899,10 @@ public final class Interpreter extends AInterpreter<CallFrame, InterpreterData<?
                                     ifun.getLexicalNewTarget());
                     if (op != Icode.TAIL_CALL) {
                         frame.savedCallOp = op;
-                    }
+                    } else if (callParentFrame == null) { // AutoJs6: async
+                        calleeFrame.isContinuationsTopFrame = // AutoJs6: async
+                                frame.isContinuationsTopFrame; // AutoJs6: async
+                    } // AutoJs6: async
                     return new StateContinueResult(calleeFrame, state.indexReg);
                 }
             }

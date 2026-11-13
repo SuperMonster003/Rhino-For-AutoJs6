@@ -25,6 +25,10 @@
         {
           "category": "fix",
           "text": "컨티뉴에이션 (코루틴)을 재개한 뒤 디버거가 각 함수와 스크립트 최상위의 진입 이벤트를 다시 받아, 진입과 종료가 짝을 이루고 호출 스택에서 프레임이 빠지지 않습니다"
+        },
+        {
+          "category": "fix",
+          "text": "디버그 정보를 생성하지 않는 인터프리터 모드 (rhino-tools 셸의 기본값, 또는 임베더가 `setGeneratingDebug(false)`를 호출한 경우)의 꼬리 호출: Java에서 호출된 함수 (예: `Array.prototype.map`의 콜백)가 `return f()`로 끝나도 호출 스택에서 가장 바깥쪽 프레임 (스크립트 최상위 등)이 더 이상 빠지지 않습니다. `callFunctionWithContinuations`로 호출된 함수가 이렇게 끝나는 경우에도 그 함수가 호출한 함수에서 컨티뉴에이션을 캡처할 수 있습니다"
         }
       ]
     },

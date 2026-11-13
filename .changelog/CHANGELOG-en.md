@@ -25,6 +25,7 @@ This history records maintenance changes to this fork by date. Official Rhino re
 * `Fix` Call stacks of async functions in interpreted mode: taking `new Error().stack` in a nested call before the first `await` no longer throws `ArrayIndexOutOfBoundsException`, and the frames and line numbers match compiled mode. Taking the stack in a nested call after a continuation is resumed no longer fails either
 * `Fix` When debugging, a `debugger` statement stops on its own line instead of the line of the previous statement
 * `Fix` After a continuation (coroutine) is resumed, the debugger receives the enter events of every function and of the top level of the script again, so enters and exits stay paired and no frames are missing from the call stack
+* `Fix` Tail calls in interpreted mode without debug information (the default of the rhino-tools shell, or after an embedder calls `setGeneratingDebug(false)`): when a function entered from Java (for example a callback of `Array.prototype.map`) ends with `return f()`, the call stack no longer loses its outermost frame (such as the top level of the script), and when a function called by `callFunctionWithContinuations` ends this way, the function it calls can still capture a continuation
 
 # 2026-11-03
 

@@ -25,6 +25,10 @@
         {
           "category": "fix",
           "text": "Après la reprise d'une continuation (coroutine), le débogueur reçoit de nouveau les événements d'entrée de chaque fonction et du niveau supérieur du script: entrées et sorties restent appariées et la pile d'appels ne perd plus de cadres"
+        },
+        {
+          "category": "fix",
+          "text": "Appels terminaux en mode interprété sans informations de débogage (par défaut dans le shell rhino-tools, ou après un appel de `setGeneratingDebug(false)` par l'application hôte): quand une fonction appelée depuis Java (par exemple un rappel de `Array.prototype.map`) se termine par `return f()`, la pile d'appels ne perd plus son cadre le plus externe (comme le niveau supérieur du script), et quand une fonction appelée par `callFunctionWithContinuations` se termine ainsi, la fonction qu'elle appelle peut encore capturer une continuation"
         }
       ]
     },
