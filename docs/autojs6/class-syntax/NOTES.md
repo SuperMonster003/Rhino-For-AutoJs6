@@ -1269,7 +1269,7 @@ promise.js / `PromiseConstructor` 定制点的去向:
 
 ### 附带观察 (不改)
 
-rhino-tools shell (`tools.shell.Main -opt -1`) 里, 跨 Java 调用嵌套 (例如 `map` 回调里再调函数) 时第三个解释器栈组起丢失, 与 class / async 无关; 普通嵌入 (宿主的用法) 正常. 登记为附录 C Q69 (A 不修, 已按推荐先行待确认).
+rhino-tools shell (`tools.shell.Main -opt -1`) 里, 跨 Java 调用嵌套 (例如 `map` 回调里再调函数) 时第三个解释器栈组起丢失, 与 class / async 无关; 普通嵌入 (宿主的用法) 正常. 登记为附录 C Q69 (A 不修, 已按推荐先行待确认). 后由 Q69 定位并修复: 触发条件是解释模式不生成调试信息时由 Java 调起的第一帧做尾调用, 不是 shell 或嵌入方式, 见 "Q69 尾调用取栈".
 
 ### 进度
 
@@ -1384,3 +1384,51 @@ default void onExceptionThrown(Context cx, Throwable ex, boolean willBeCaught) {
 ### 证据与清理
 
 证据目录 `build/upstream-sync/probe-rhino-fix-20261113/` (git 忽略): 全量 `full-tests.log`, `full-time.txt`, `full-failures.txt`, `now.names`; jar `shadowjar.log`, `jar.commit`, `jar.sha256`, `rhino-all-q72.jar`, `jar-diff.txt`, `slim-check.txt`; spike `spike-old-jar.txt`, `spike-new-jar.txt`; 宿主 `host-build.log`, `host-time.txt`, `host-unittest-summary.txt`; 设备 `device-app.log`, `device-inrt.log`, `device-promise-*.log`, `device-errors-*.log`, `emu-*.log`; 微基准 `alt/` (每轮数据与 `altstat.txt`). 宿主隔离克隆, 两台只读 AVD 实例与本会话的 Gradle 守护进程已在会话结束前清理, 设备上没有留下文件 (只读实例关闭后不落盘).
+
+## Q69 尾调用取栈 (2026-11-13, 子会话 rhino-q69)
+
+来源: 附录 C Q69 (paper-rhino-fix 在 Q68 时登记为附带观察), 维护者 2026-11-13 19:33 选 B (发 fork 小卡定位, 是缺陷就修), 由 3-Paper 调度 local_b7f837bb 代发. 现象: rhino-tools shell (`-opt -1`) 里 `[1].map(function b() { return [1].map(function c() { return leaf(); })[0]; })[0]`, `leaf` 取 `new Error().stack`, 栈是 `leaf, c, b`, 丢了脚本顶层; `-opt 9` 完整.
+
+### 结论
+
+- 上游缺陷, 与 class / async 无关: 上游 master 82e0fa065, b01caa57c (3-Probe 之前) 与 4a33ad867 都能复现, fork 没有改过这段.
+- 触发条件不是 shell 的 `Global`, 也不是嵌入方式, 而是尾调用. `CodeGenerator` 只在 `!compilerEnv.isGenerateDebugInfo() && !itsInTryFlag` 时为 `return f()` 生成 `Icode.TAIL_CALL`. `CompilerEnvirons.initFromContext` 的默认值是 `!cx.isGeneratingDebugChanged() || cx.isGeneratingDebug()`, 即没动过开关时生成调试信息, 不做尾调用. shell 的 `ShellContextFactory.onContextCreated` 总是 `setGeneratingDebug(generatingDebug)` (不带 `-debug` 时为 false), 所以 shell 解释模式做尾调用.
+- 宿主不受影响: 宿主从不对脚本关调试信息 (只有 `Dim.do_eval` 临时关, 之后设回 true; `UiPreview*` 的 `CompilerEnvirons` 只用来解析). 嵌入对照 (`evaluateString`, 解释模式): 默认与 `setGeneratingDebug(true)` 完整, `setGeneratingDebug(false)` 丢帧; 编译模式都完整. 所以 Q68 交接里 "宿主嵌入方式正常" 成立, 原因是调试信息, 不是嵌入方式. 任何关掉调试信息的解释模式嵌入方都会遇到.
+
+### 根因
+
+- 解释器的帧分组: 同一次 `interpretLoop` 里的帧经 `parentFrame` 相连; 一组的第一帧 (由 Java 调起, `parentFrame == null`) 的 `previousInterpreterFrame` 指向调起这次 Java 调用的解释器帧. `RhinoException.getScriptStack` 每遇到一个 `Interpreter.interpretLoop` 的 Java 帧消费一组 (`AInterpreter.getScriptStackElements` 沿 `parentFrame`, 组尾再走 `previousInterpreterFrame`), 组比 Java 帧多时多出的 (最外层) 组被丢掉.
+- `DoCallByteCode` 的 `TAIL_CALL`: 释放当前帧, 新帧以 `frame.parentFrame` 为父帧. 当前帧是一组的第一帧时父帧为 null, `initFrame` 取 `cx.lastInterpreterFrame` 当新帧的 `previousInterpreterFrame`, 而这时它就是正被释放的帧本身. 于是新帧后面挂着一个已释放的 "幻影组" (被替换的帧和它原来的前一组), 组数比 `interpretLoop` 的 Java 帧多一个, 最外层的组 (例子里的脚本顶层) 被丢掉, 幻影帧 `c` 反而出现在栈里. 每多一层这样的尾调用就多丢一组.
+- 同一路径的另一个上游缺陷: 新帧不继承被替换帧的 `isContinuationsTopFrame`. `callFunctionWithContinuations(top)` 里 `top` 以 `return inner()` 结尾时, `inner` 里 `cx.captureContinuation()` 报 `IllegalStateException` ("Cannot capture continuation from JavaScript code not called directly by executeScriptWithContinuations or callFunctionWithContinuations"); 带调试信息时正常. 上游同样如此 (检查在冻结之前是 Q67 的改动, 与本缺陷无关).
+
+### 改法
+
+`Interpreter.DoCallByteCode` 的 `TAIL_CALL` 分支, 只在被替换的帧没有父帧时:
+
+- `initFrame` 之前把 `cx.lastInterpreterFrame` 设为被替换帧的 `previousInterpreterFrame`, 新帧接到被替换帧原来的位置 (`parentPC` 也由它算). 不必还原: 随后 `interpretFunction` 会把它设为新帧; `initFrame` 里的 `enterFrame` (调试器的 `onEnter`) 看到的也是调起这次 Java 调用的帧, 与普通调用时看到调用者一致.
+- `initFrame` 之后新帧继承 `isContinuationsTopFrame`.
+- 钩子 10 行 (说明 2 行, 两处各 4 行, 其中改动的上游行 1 行), 标记 `async` (与 Q67 / Q68 同类的取栈与续体修复), HOOKS 1177 -> 1187 (async 440 -> 450).
+
+尾调用本身不变: 解释模式不生成调试信息时 `return f()` 的调用者帧仍不进栈 (上游行为, 修后例子里的栈是 `leaf, b, 脚本顶层`, 编译模式是 `leaf, c, b, 脚本顶层`).
+
+### 回归测试
+
+`rhino/src/test/java/org/mozilla/javascript/tests/classsyntax/TailCallStackTest.java` 5 例, 每例都关调试信息 (`setGeneratingDebug(false)`). 以尾调用结尾的函数命名为 `tail*`: 期望值是编译模式的栈, 带调试信息的解释模式与它相同, 不生成调试信息的解释模式是去掉 `tail*` 帧之后的同一串, 三种运行同一个期望.
+
+- 一层: 问题里的例子 (修前 `leaf:2 tailInner:3 outer:3`, 应为 `leaf:2 outer:3 -:3`).
+- 每层都在组首尾调用, 含组首连续两次尾调用 (修前 `leaf:2 tailD:5 tailC:4 inner:4`, 丢了 `outer` 与脚本).
+- 组内的尾调用 (父帧不为 null, 上游本来就对) 与组首的尾调用并存.
+- 抛错时 Java 侧 `EcmaError.getScriptStack()` (修前 `thrower:3 tailT:4 tailInner:5`).
+- 续体 (只有解释模式): `callFunctionWithContinuations` 的顶层函数尾调用后捕获并恢复, 恢复后取栈 (修前 `IllegalStateException`).
+- 修前 5 例全部失败, 失败的都是不生成调试信息的那一项; 修后 5 例通过.
+
+### 进度
+
+- 修复提交 7376b195b: `Interpreter` 钩子, `TailCallStackTest`, HOOKS (1187 行), fork changelog 2026-11-13 修复一条 (10 语言, 生成的 CHANGELOG / README 同步). 文档提交: 本节, ROADMAP 附录 A "基线 Q69", 附录 C Q69 结果与 Q73.
+- 修后复现: shell `-opt -1` 的栈是 `leaf, b, 脚本顶层` (`c` 是尾调用者, 不进栈), `-opt 9` 与 `-debug` 不变; 嵌入对照的 `setGeneratingDebug(false)` 解释模式同样带上脚本顶层; 续体对照两种设置都 `resumed 42`.
+- 全量 (JDK 21, 五模块 `--rerun-tasks`, 含全部模块 `spotlessCheck`, 46 分 35 秒): 175138 例 27 失败 21 跳过; 对基线 Q70 - Q72 (175140 / 27 / 21) 按名字对照, 27 项逐条同名, 新增失败 0. 例数: 隔离克隆只有五个模块的结果, 基线的 175140 含主工作区 10-30 遗留的 `rhino-kotlin` 5 例与 `testutils` 2 例 (`junit_failures.py` 读结果根下全部模块), 同口径为 175145; 逐类对照只多 `TailCallStackTest` 5 例 (`class-counts-diff.txt`). 门禁 (`HooksRegistryTest` 1187 行, `TokenUniquenessTest`, `ClassChainUniquenessTest`, `MessageTranslationsTest`) 在全量中通过; `git diff --check`, `generate_markdown.py --check` 通过.
+- 宿主: 不受影响 (见结论), 宿主 jar (8a8faef3b9, fork 4a33ad867) 本卡不换, 登记 Q73 (A 随下一次 fork 改动换 jar 时带上, 推荐, 已先行). 没有用设备.
+
+### 证据与清理
+
+证据目录 `build/upstream-sync/rhino-q69-20261113/` (git 忽略): 复现 `repro/` (源码 `q69a.js`, `q69b.js`, `nest.js`, `Embed.java`, `Cont.java`; 修前 `pre-fix-up.txt` (上游 82e0fa065), `pre-fix-b01.txt`, `pre-fix-4a33.txt`, 三份相同; 修后 `post-fix.txt`), 定向 `targeted.log`, 全量 `full-tests.log`, `full-time.txt`, `full-failures.txt`, `now.names`, 逐类例数 `class-counts.txt` 与 `class-counts-diff.txt` (`counts.py`), 修后 jar 构建与复现的脚本 `postfix_and_full.sh`. 隔离克隆, 临时 jar 与本会话的 Gradle 守护进程已在会话结束前清理.
