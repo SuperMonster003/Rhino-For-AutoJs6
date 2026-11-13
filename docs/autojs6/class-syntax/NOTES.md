@@ -1310,3 +1310,77 @@ A/A 对照说明打头的一方往往更快 (位置效应, 修后打头那两遍
 ### 证据与清理
 
 证据目录只留文本: 定向与全量测试日志与失败清单, jar 的 sha256 / 条目差异 / slim 核对 / 宿主原 jar sha256, JVM 复现, 宿主克隆的单测与构建日志, AVD 回归与设备用例日志, 微基准原始输出 (含 `jmh/alt/` 的交替计时源码与统计脚本) 与 jmh jar 的 sha256 (`jmh-jars.sha256`). jar 与 jmh jar 都能由提交重建, 不保留. 宿主克隆, 插件导出副本, 基线克隆随会话清理删除.
+
+## Q70 - Q72 调试回调 (2026-11-13, 子会话 probe-rhino-fix)
+
+来源: 3-Probe 主题 P0.1 的调试回调 spike (看板笔记 `.claude/boards/notes/3-probe/debug-core-spike.md`) 发现两个上游缺陷与一个接口限制, 维护者 2026-11-13 拍板 3-Probe Q31.1 - Q31.3 都选 (a) 修 fork (Q31.3 是非推荐项: "未捕获" 异常要停在抛出点, 而不是等异常离开最外层脚本帧). 对应附录 C Q70 / Q71 / Q72. 证据目录 `build/upstream-sync/probe-rhino-fix-20261113/` (git 忽略). 只改解释器 (V1, 宿主的模式) 与 Promise / async 的 Java 边界; InterpreterV2 与编译模式不改.
+
+### Q70 `debugger` 语句的行号
+
+- 根因 (上游缺陷): `CodeGenerator` 处理 `Token.DEBUGGER` 时只发 `Icode_DEBUGGER`, 不更新行号. 解释器在 `onDebuggerStatement` 之前没有 `onLineChange`, 调试器看到的还是上一条语句的行.
+- 改法: 先 `updateLineNumber(node)`. 钩子 1 行 (class syntax 标记, 与 Q58 - Q60 的行号修复同类).
+
+### Q71 续体恢复的 enter / exit
+
+- 根因 (上游缺陷): `Interpreter.processThrowable` 恢复续体时只对 `useActivation` 的帧重新 `enterFrame` (原意是重新压活动对象), 而 `exitFrame` 对每个有 `debuggerFrame` 的帧都调 `onExit`. 没有活动对象的函数帧与脚本顶层帧恢复后只有 `onExit`, 调试器的帧栈错位 (宿主的 `continuation` 协程 API 触发, 宿主现有的编辑器调试器同样受影响).
+- 改法: 条件改为 `x.useActivation || x.debuggerFrame != null`. `AInterpreter.enterFrame` 本来就分别处理两者 (有活动对象时压栈并以活动对象调 `onEnter`, 只有调试帧时以 `DebugScope` 调 `onEnter`), 所以没有调试器时行为不变. 上游 InterpreterV2 的同一分支已经是这个条件 (`isFrameEnterExitRequired`), 本修复让 V1 与它一致. 钩子 3 行 (改动的上游行 1 行, 说明 2 行).
+
+### Q72 抛出时的 `willBeCaught`
+
+新回调 (`debug/DebugFrame.java`, 默认方法, 源码与二进制兼容):
+
+```java
+default void onExceptionThrown(Context cx, Throwable ex, boolean willBeCaught) {
+    onExceptionThrown(cx, ex);
+}
+```
+
+只有解释器 (V1) 调三参数版本; 调用时机与次数沿用上游 (只对 `RuntimeException`, 异常每进入一次解释循环的异常分派回调一次: finally 末尾重抛, for-of 关闭迭代器后重抛, 跨过 Java 帧回到外层解释循环都会对同一异常再报, 判断一致). 只覆写两参数版本的调试器 (Dim, 宿主现有调试器) 照常收到回调.
+
+判断 (`CatchPrediction`, 新文件):
+
+- 同步部分: 先按解释器的 `exState` 规则看异常能不能进 catch (`EX_CATCH_STATE`; `ContinuationPending` 与生成器关闭是引擎控制流, 报 true), 再沿 `parentFrame` 逐帧查异常表 (覆盖 `pc - 1` 的 catch 项), 到一次解释循环的底部后经 `previousInterpreterFrame` 跨过中间的 Java 帧继续查. finally 不算; 总是重抛的 catch (catch 块里有 `RETHROW`: for-of / 解构的迭代器关闭, for await 的关闭, 没有默认分支的条件 catch) 由 `CodeGenerator` 在异常表里记为类型 2, 解释时与 catch (0) 相同, 预测时不算.
+- 异步边界: 把 JS 异常转成 Promise rejection 的 Java 代码在有调试器时登记一个 `Boundary` (所在的外层解释帧, 要被拒绝的 promise, 是否同步段), 栈在 `Context.catchBoundary`: Promise 执行器 (同步段), `Promise.try` (同步段), `callThenable`, 反应任务 (`Reaction.invoke`), async 函数与 async 生成器的驱动 (`AsyncFunctionDriver.run`; 调用者还没拿到 promise 的那一段由 `callerRun` / `callerReturned` 标为同步段). 走到边界时看该 promise 的拒绝反应: then / catch 的处理函数算捕获; 没有处理函数的 then 与 finally 顺着派生 promise 继续查; await 的反应 (`AsyncFunctionDriver.Rejected`) 看挂起帧在 await 处有没有 catch, 没有就顺着该 async 函数的 promise 查; 引擎看不懂的 Java 反应 (宿主 `AsyncRuntime.await` 的 lambda 等) 算捕获; 已解决或已落定的 promise 上 rejection 被忽略, 算捕获; 没有反应时, 同步段继续查调用者的帧, 否则 false. 反应链深度上限 64, 超过算捕获.
+- 保守值 (派生决定见附录 C Q72): Java 代码在帧之间吞掉异常时看不到, 报 false; 同步段交给调用者的处理器, 所以 `f().catch(h)` 与 `new Promise(throwing).catch(h)` 的这一段报 false (3-Probe Q45, 已按推荐先行); `Promise.all` / `race` / `any` / `allSettled` 迭代时的错误与 thenable 的 `then` getter 抛出没有边界, 由调用者的处理器判断; finally 里 `return` / `break` 吞掉异常不预测, 报 false; 其他解释器的帧报 false; 中途接上调试器时, 之前进入的边界不在栈里.
+- 没有调试器时: 预测在原有的 `frame.debuggerFrame != null` 分支里, 不查表; 每个边界只做一次 `cx.debugger == null` 判断与一个 try / finally (`CatchPrediction.enter` 返回 null), async 驱动器每次启动或恢复多两次 boolean 字段读写; 不分配. 异常表多一种类型值, 解释器的展开逻辑只区分 "是不是 finally (1)", 不受影响.
+
+钩子 90 行 (`NativePromise` 63, `DebugFrame` 13, `CodeGenerator` 9, `Interpreter` 4, `Context` 1), fork 自有文件 `CatchPrediction` (新), `AsyncFunctionDriver`, `AsyncThreads`, `NativeAsyncGenerator` 的改动不计钩子. HOOKS 合计 1083 -> 1177 (Q70 1, Q71 3, Q72 90).
+
+### 回归测试
+
+`rhino/src/test/java/org/mozilla/javascript/tests/classsyntax/DebugCallbacksTest.java` 20 例 (JUnit 5, 解释模式, ES6, `generatingDebug`). 记录器检查每帧 enter / exit 成对, 并把每次 `onExceptionThrown` 记成 "<帧名> caught|uncaught".
+
+- Q70: `debugger` 报自己的行 (修前报上一条语句的行).
+- Q71: 续体捕获后恢复, 没有活动对象的函数帧与脚本顶层帧各一例 (修前 enter / exit 不成对).
+- Q72: 同帧 / 外层帧的 catch, 没有 catch, 只有 finally (末尾重抛再报一次), catch 写在 try 之后, for-of 体内抛出 (合成的关闭 catch), Java 帧夹在中间 (`forEach`, 不捕获的 Java 函数, 吞掉异常的 Java 函数), 生成器 (`next`, `throw`, `return` 关闭), 续体 (`ContinuationPending` 与恢复后的抛出), then 处理函数 (catch / then 第二参数 / 无 / finally), 执行器与 `Promise.try`, async 函数 (await 之后, 被另一个 async 函数 await, 第一个 await 之前), async 生成器; 只覆写两参数方法的帧照常收到回调.
+- 逐情形的值与回调次数表在 3-Probe 看板笔记 `rhino-debug-fixes.md`.
+
+### 验证 (2026-11-13)
+
+- 全量 (JDK 21, 五模块 `--rerun-tasks`, 含全部模块 `spotlessCheck`, 34 分 7 秒): 175140 例 27 失败 21 跳过; 对基线 Q68 (175120 / 27 / 21) 按名字对照, 27 项逐条同名, 新增失败 0; 多出的 20 例是 `DebugCallbacksTest`. 门禁 (`HooksRegistryTest` 1177 行, `TokenUniquenessTest`, `ClassChainUniquenessTest`, `MessageTranslationsTest`) 在全量中通过; 钩子标记检查, `git diff --check`, `generate_markdown.py --check` 通过.
+- jar: 4a33ad867 的 `rhino-all` shadowJar (JDK 25), sha256 `cc9bdd7a...dab8c5`, 3535739 字节. 对宿主原 jar (`30cc8160`, Q68) 条目 1549 -> 1554: 新增 5 个类 (`CatchPrediction`, `CatchPrediction$Boundary`, `AsyncFunctionDriver$Rejected`, `NativePromise$CatchFinally`, `AsyncThreads$1`), 删除 0, 变化 165 个类 (都属于改动的文件, 其中 `Interpreter$Do*` 148 个是常量池变化). 完整 jar 含 tools/debugger, XML, Messages 与服务资源. 宿主 slim jar 排除 331 项 (与 Q68 相同), 新增与变化的条目都在 slim jar 里.
+- 宿主: jar 单独提交 8a8faef3b9 (父提交 ad616a24e1), 宿主源码不用改. 隔离克隆 (`E:/.cache/probe-rhino-fix`, 即 8a8faef3b9) `:app:testAppDebugUnitTest` 7339 例 3 失败 27 跳过, Rhino / 调试 / async / Promise 相关 28 个类 178 例全过; 3 个失败与 jar 无关: `ScriptModuleArityTest` 与依赖它的 `PickResultTypeInitOrderTest` 是已知的 camera.* 基线, `RuntimePdfBridgeTest.newContractOptionsCrossTheBridgeLikeRhinoOptions` 是宿主 2822672962 (3-Paper Q81 (B) 放开 `displayNames`) 之后测试没跟着改的既有失败 (测试只走 JSON 选项, 不经过 Rhino). `assembleAppDebug`, `assembleInrtDebug`, `assembleAppDebugAndroidTest` 通过.
+- 3-Probe 的调试回调 spike (`.claude/boards/notes/3-probe/debug-core-spike/`, JUnit 4, 18 例): 旧 jar 失败 3 例 (`defect1_debuggerStatementLine`, `defect2_continuationWithoutActivation`, `defect2_continuationWithActivation`), 新 jar 18 / 18; 其余 15 例的结论不变 (只覆写两参数 `onExceptionThrown` 的记录器照常收到回调).
+- 设备: 见附录 B 第四次 jar 复跑. 修复动了 Promise 与 async 的 Java 边界, 所以除 `device_rhino_check.py` (app 与 inrt) 外, 还跑了 `device_promise_check.py --sample --scenarios` 与 `device_script_errors.py`.
+- 微基准 (没有调试器时的开销): 进程内交替计时 (沿用 Q68 的 `AltBench` 与 `altstat.py`; 修前 = 宿主原 jar `30cc8160`, 修后 = 本 jar, 第三方是打头一方的第二份 (A/A 对照); 两种打头顺序各 31 轮, 解释模式), 消去位置效应后 `awaitSettled` +2.56%, `thenSettled` +1.05%, `awaitPending` -3.51%, 都在同一遍 A/A 对照的范围 (-0.91% 至 +12.23%) 以内, 低于 10% 门槛, 测不出变慢. 本机当时另有其他会话的模拟器, 各轮负载起伏大 (`awaitSettled` 全部轮的中位数 510 - 730 us/op, 低负载轮约 285), 低负载轮很少, 只作参考. 分配没有测 (进程内计时不带 gc 分析); 没有调试器时新代码不分配 (`CatchPrediction.enter` 返回 null).
+
+| 基准 (us/op, 各方全部轮的中位数) | 打头 | 修前 | 修后 | 修后对修前 (每轮比值的中位数) | A/A 对照 |
+|---|---|---:|---:|---:|---:|
+| `awaitSettled` | 修前 | 509.97 | 585.26 | +3.93% | -0.91% |
+| `awaitSettled` | 修后 | 678.68 | 729.94 | +1.22% | +4.02% |
+| `thenSettled` | 修前 | 2314.66 | 2482.14 | +0.00% | +12.23% |
+| `thenSettled` | 修后 | 2683.29 | 2637.82 | +2.11% | +1.65% |
+| `awaitPending` | 修前 | 2692.12 | 2731.39 | -1.13% | -0.52% |
+| `awaitPending` | 修后 | 3644.31 | 3188.52 | -5.83% | +1.97% |
+
+消去位置效应 (`altstat.py` 合并两种打头): `awaitSettled` +2.56% (低负载轮 4 / 1 轮: -1.53%), `thenSettled` +1.05% (5 / 4 轮: +5.22%), `awaitPending` -3.51% (26 / 13 轮: -2.21%).
+
+### 给宿主的注意点
+
+- 宿主现有的编辑器调试器只覆写两参数版本, 行为不变; 续体恢复后它也会收到 `onEnter` (Q71), 帧栈不再错位. `debugger` 语句停在自己的行 (Q70).
+- 3-Probe 的调试核心 (P1.4) 覆写三参数版本, 按异常对象去重, 忽略 `ContinuationPending` 与 `GeneratorClosedException`, "未捕获" = 第一次回调 `willBeCaught == false`; 保留最外层帧 `onExit(byThrow)` 与未处理 rejection 跟踪兜底 (3-Probe T53 - T55).
+- 没有调试器时脚本行为不变 (全量与微基准见上).
+
+### 证据与清理
+
+证据目录 `build/upstream-sync/probe-rhino-fix-20261113/` (git 忽略): 全量 `full-tests.log`, `full-time.txt`, `full-failures.txt`, `now.names`; jar `shadowjar.log`, `jar.commit`, `jar.sha256`, `rhino-all-q72.jar`, `jar-diff.txt`, `slim-check.txt`; spike `spike-old-jar.txt`, `spike-new-jar.txt`; 宿主 `host-build.log`, `host-time.txt`, `host-unittest-summary.txt`; 设备 `device-app.log`, `device-inrt.log`, `device-promise-*.log`, `device-errors-*.log`, `emu-*.log`; 微基准 `alt/` (每轮数据与 `altstat.txt`). 宿主隔离克隆, 两台只读 AVD 实例与本会话的 Gradle 守护进程已在会话结束前清理, 设备上没有留下文件 (只读实例关闭后不落盘).
