@@ -11,8 +11,20 @@
       "released_date": "2026/11/13",
       "entries": [
         {
+          "category": "feature",
+          "text": "Los depuradores saben, en el momento en que se lanza una excepción, si será capturada: `DebugFrame` añade `onExceptionThrown(cx, ex, willBeCaught)`, que por defecto llama al método existente, así que los depuradores existentes no se ven afectados. La respuesta tiene en cuenta los `catch` y `finally` de cada llamador, los generadores, las continuaciones, las llamadas Java intermedias y los manejadores de las promesas y de las funciones async; sin depurador no hay coste adicional"
+        },
+        {
           "category": "fix",
           "text": "Pilas de llamadas de las funciones async en modo interpretado: leer `new Error().stack` en una llamada anidada antes del primer `await` ya no lanza `ArrayIndexOutOfBoundsException`, y los marcos y números de línea coinciden con el modo compilado. Leer la pila en una llamada anidada tras reanudar una continuación tampoco falla ya"
+        },
+        {
+          "category": "fix",
+          "text": "Al depurar, una sentencia `debugger` se detiene en su propia línea y no en la de la sentencia anterior"
+        },
+        {
+          "category": "fix",
+          "text": "Tras reanudar una continuación (corrutina), el depurador vuelve a recibir los eventos de entrada de cada función y del nivel superior del script: entradas y salidas quedan emparejadas y la pila de llamadas ya no pierde marcos"
         }
       ]
     },

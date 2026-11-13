@@ -87,11 +87,14 @@ public class NativePromise extends ScriptableObject {
 
         var thisArg = (Scriptable) thisObj;
 
+        var boundary = CatchPrediction.enter(cx, resolving, true); // AutoJs6: async
         try {
             executor.call(cx, s, thisArg, new Object[] {resolving.resolve, resolving.reject});
         } catch (RhinoException re) {
             resolving.reject.call(
                     cx, s, thisArg, new Object[] {getErrorObject(cx, f.getDeclarationScope(), re)});
+        } finally { // AutoJs6: async
+            CatchPrediction.exit(cx, boundary); // AutoJs6: async
         }
 
         return promise;
@@ -465,6 +468,7 @@ public class NativePromise extends ScriptableObject {
         Object[] funcArgs = new Object[args.length - 1];
         System.arraycopy(args, 1, funcArgs, 0, funcArgs.length);
 
+        var boundary = CatchPrediction.enter(cx, cap.promise, true); // AutoJs6: async
         try {
             // Call the function synchronously
             Object result = func.call(cx, fscope, Undefined.SCRIPTABLE_UNDEFINED, funcArgs);
@@ -478,6 +482,8 @@ public class NativePromise extends ScriptableObject {
                     fscope,
                     Undefined.SCRIPTABLE_UNDEFINED,
                     new Object[] {getErrorObject(cx, fscope, re)});
+        } finally { // AutoJs6: async
+            CatchPrediction.exit(cx, boundary); // AutoJs6: async
         }
 
         return cap.promise;
@@ -629,7 +635,7 @@ public class NativePromise extends ScriptableObject {
     // Abstract "Catch Finally Thrower"
     private static Callable makeCatchFinally(
             VarScope scope, Object constructor, Callable onFinally) {
-        return new LambdaFunction(
+        return new CatchFinally( // AutoJs6: async
                 scope,
                 1,
                 (Context cx, VarScope ls, Object thisObj, Object[] args) -> {
@@ -740,6 +746,7 @@ public class NativePromise extends ScriptableObject {
                 (resolution instanceof Scriptable
                         ? (Scriptable) resolution
                         : Undefined.SCRIPTABLE_UNDEFINED);
+        var boundary = CatchPrediction.enter(cx, resolving, false); // AutoJs6: async
         try {
             thenFunc.call(cx, scope, thisObj, new Object[] {resolving.resolve, resolving.reject});
         } catch (RhinoException re) {
@@ -748,12 +755,56 @@ public class NativePromise extends ScriptableObject {
                     scope,
                     Undefined.SCRIPTABLE_UNDEFINED,
                     new Object[] {getErrorObject(cx, scope, re)});
+        } finally { // AutoJs6: async
+            CatchPrediction.exit(cx, boundary); // AutoJs6: async
         }
     }
 
     private static Object getErrorObject(Context cx, VarScope scope, RhinoException re) {
         return AsyncRuntime.thrown(re, scope, cx); // AutoJs6: async
     }
+
+    // AutoJs6: async. Whether a rejection of target (a promise, or the resolving functions of one)
+    // AutoJs6: async. reaches a handler; null when nothing reacts to it yet (CatchPrediction).
+    static Boolean catchesRejection(Context cx, Object target, int depth) { // AutoJs6: async
+        NativePromise promise; // AutoJs6: async
+        if (target instanceof ResolvingFunctions) { // AutoJs6: async
+            ResolvingFunctions resolving = (ResolvingFunctions) target; // AutoJs6: async
+            if (resolving.alreadyResolved) { // AutoJs6: async
+                return Boolean.TRUE; // AutoJs6: async
+            } // AutoJs6: async
+            promise = resolving.promise; // AutoJs6: async
+        } else if (target instanceof NativePromise) { // AutoJs6: async
+            promise = (NativePromise) target; // AutoJs6: async
+        } else { // AutoJs6: async
+            return Boolean.TRUE; // AutoJs6: async
+        } // AutoJs6: async
+        if (promise.state != State.PENDING) { // AutoJs6: async
+            return Boolean.TRUE; // AutoJs6: async
+        } // AutoJs6: async
+        ArrayList<ReactionCall> reactions; // AutoJs6: async
+        synchronized (promise) { // AutoJs6: async
+            reactions = new ArrayList<>(promise.rejectReactions); // AutoJs6: async
+        } // AutoJs6: async
+        if (reactions.isEmpty()) { // AutoJs6: async
+            return null; // AutoJs6: async
+        } // AutoJs6: async
+        for (ReactionCall r : reactions) { // AutoJs6: async
+            if (r.catches(cx, depth)) { // AutoJs6: async
+                return Boolean.TRUE; // AutoJs6: async
+            } // AutoJs6: async
+        } // AutoJs6: async
+        return Boolean.FALSE; // AutoJs6: async
+    } // AutoJs6: async
+
+    // AutoJs6: async. The catch side of finally, which passes the rejection on (CatchPrediction).
+    private static final class CatchFinally extends LambdaFunction { // AutoJs6: async
+        private static final long serialVersionUID = 1L; // AutoJs6: async
+
+        CatchFinally(VarScope scope, int length, SerializableCallable target) { // AutoJs6: async
+            super(scope, length, target); // AutoJs6: async
+        } // AutoJs6: async
+    } // AutoJs6: async
 
     // Output of "CreateResolvingFunctions." Carries with it an "alreadyResolved" state,
     // so we make it a separate object. This actually fires resolution functions on
@@ -803,6 +854,11 @@ public class NativePromise extends ScriptableObject {
 
     interface ReactionCall {
         void invoke(Context cx, VarScope scope, Object arg);
+
+        // AutoJs6: async. Whether a rejection passed to it reaches a handler (CatchPrediction).
+        default boolean catches(Context cx, int depth) { // AutoJs6: async
+            return true; // AutoJs6: async
+        } // AutoJs6: async
     }
 
     // "Promise Reaction" record. This is an input to the microtask.
@@ -817,9 +873,18 @@ public class NativePromise extends ScriptableObject {
             this.handler = handler;
         }
 
+        @Override // AutoJs6: async
+        public boolean catches(Context cx, int depth) { // AutoJs6: async
+            if (handler != null && !(handler instanceof CatchFinally)) { // AutoJs6: async
+                return true; // AutoJs6: async
+            } // AutoJs6: async
+            return CatchPrediction.promiseCatches(cx, capability.promise, depth); // AutoJs6: async
+        } // AutoJs6: async
+
         // Implementation of NewPromiseReactionJob
         @Override
         public void invoke(Context cx, VarScope scope, Object arg) {
+            var boundary = CatchPrediction.enter(cx, capability.promise, false); // AutoJs6: async
             try {
                 Object result = null;
                 if (handler == null) {
@@ -846,6 +911,8 @@ public class NativePromise extends ScriptableObject {
                         scope,
                         Undefined.SCRIPTABLE_UNDEFINED,
                         new Object[] {getErrorObject(cx, scope, re)});
+            } finally { // AutoJs6: async
+                CatchPrediction.exit(cx, boundary); // AutoJs6: async
             }
         }
     }

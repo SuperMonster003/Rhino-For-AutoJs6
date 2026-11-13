@@ -212,7 +212,7 @@ public final class Interpreter extends AInterpreter<CallFrame, InterpreterData<?
                                 + " handlerStart="
                                 + handlerStart
                                 + " type="
-                                + (type == 0 ? "catch" : "finally")
+                                + CatchPrediction.typeName(type) // AutoJs6: async
                                 + " exceptionLocal="
                                 + exceptionLocal);
             }
@@ -1013,7 +1013,9 @@ public final class Interpreter extends AInterpreter<CallFrame, InterpreterData<?
                     // Call debugger only for RuntimeException
                     RuntimeException rex = (RuntimeException) throwable;
                     try {
-                        frame.debuggerFrame.onExceptionThrown(cx, rex);
+                        boolean caught = exState == EX_CATCH_STATE; // AutoJs6: async
+                        caught = CatchPrediction.predict(cx, frame, rex, caught); // AutoJs6: async
+                        frame.debuggerFrame.onExceptionThrown(cx, rex, caught); // AutoJs6: async
                     } catch (Throwable ex) {
                         // Any exception from debugger
                         //     => unconditionally terminate JS
@@ -4381,7 +4383,9 @@ public final class Interpreter extends AInterpreter<CallFrame, InterpreterData<?
             ACallFrame<?, ?> x = cjump.capturedFrame;
             for (int i = 0; i != rewindCount; ++i) {
                 if (!x.frozen) Kit.codeBug();
-                if (x.useActivation) {
+                // AutoJs6: async: a debugged frame is entered again too, so that onEnter / onExit
+                // AutoJs6: async: stay paired without an activation (appendix C Q71)
+                if (x.useActivation || x.debuggerFrame != null) { // AutoJs6: async
                     if (enterFrames == null) {
                         // Allocate enough space to store the rest
                         // of rewind frames in case all of them

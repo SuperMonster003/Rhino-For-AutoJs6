@@ -37,14 +37,23 @@ final class AsyncThreads {
     /** {@code reaction}, which comes back to {@code home} when it is due on another Context. */
     static NativePromise.ReactionCall atHome(
             Context home, NativePromise promise, NativePromise.ReactionCall reaction) {
-        return (cx, scope, value) -> {
-            if (cx != home) {
-                Runnable task = () -> reaction.invoke(Context.getCurrentContext(), scope, value);
-                if (cx.forwardTask(home, promise, task)) {
-                    return;
+        return new NativePromise.ReactionCall() {
+            @Override
+            public void invoke(Context cx, VarScope scope, Object value) {
+                if (cx != home) {
+                    Runnable task =
+                            () -> reaction.invoke(Context.getCurrentContext(), scope, value);
+                    if (cx.forwardTask(home, promise, task)) {
+                        return;
+                    }
                 }
+                reaction.invoke(cx, scope, value);
             }
-            reaction.invoke(cx, scope, value);
+
+            @Override
+            public boolean catches(Context cx, int depth) {
+                return reaction.catches(cx, depth);
+            }
         };
     }
 }

@@ -26,6 +26,9 @@ class AsyncFunctionDriver {
     private NativePromise.ReactionCall onFulfilled;
     private NativePromise.ReactionCall onRejected;
 
+    /** Whether the caller does not have the promise yet: see {@link #callerRun}. */
+    private boolean sync;
+
     AsyncFunctionDriver(JSFunction function, Object savedState) {
         this.function = function;
         this.savedState = savedState;
@@ -36,8 +39,33 @@ class AsyncFunctionDriver {
     static Scriptable start(Context cx, JSFunction function, Object savedState) {
         AsyncFunctionDriver driver = new AsyncFunctionDriver(function, savedState);
         driver.promise = NativePromise.create(driver.scope);
-        driver.run(cx, NativeGenerator.GENERATOR_SEND, Undefined.instance);
+        boolean saved = driver.callerRun();
+        try {
+            driver.run(cx, NativeGenerator.GENERATOR_SEND, Undefined.instance);
+        } finally {
+            driver.callerReturned(saved);
+        }
         return driver.promise;
+    }
+
+    /**
+     * Until {@link #callerReturned}, {@link #run} is called for the caller of the function before
+     * it has the promise. A rejection with nothing reacting to it yet is then left to the handlers
+     * of the caller, for {@link CatchPrediction} (appendix C Q72). Returns the value to restore.
+     */
+    final boolean callerRun() {
+        boolean saved = sync;
+        sync = true;
+        return saved;
+    }
+
+    final void callerReturned(boolean saved) {
+        sync = saved;
+    }
+
+    /** The promise that a throw of the body rejects, for {@link CatchPrediction}. */
+    NativePromise rejectionTarget() {
+        return promise;
     }
 
     /** Runs the body until it awaits, yields or ends. */
@@ -46,6 +74,7 @@ class AsyncFunctionDriver {
         Object sent = value;
         while (true) {
             Object result;
+            CatchPrediction.Boundary boundary = CatchPrediction.enter(cx, this, sync);
             try {
                 result = function.resumeGenerator(cx, scope, op, savedState, sent);
             } catch (NativeGenerator.GeneratorClosedException e) {
@@ -61,6 +90,8 @@ class AsyncFunctionDriver {
             } catch (RhinoException e) {
                 threw(cx, AsyncRuntime.thrown(e, scope, cx));
                 return;
+            } finally {
+                CatchPrediction.exit(cx, boundary);
             }
             if (!(result instanceof AsyncRuntime.Await)) {
                 yielded(cx, result);
@@ -93,20 +124,7 @@ class AsyncFunctionDriver {
                         AsyncRuntime.inTopCall(
                                 c, scope, () -> run(c, NativeGenerator.GENERATOR_SEND, v));
                     };
-            onRejected =
-                    (c, s, v) -> {
-                        boolean quiet = resumed().quiet;
-                        AsyncRuntime.inTopCall(
-                                c,
-                                scope,
-                                () -> {
-                                    if (quiet) {
-                                        run(c, NativeGenerator.GENERATOR_SEND, Undefined.instance);
-                                    } else {
-                                        run(c, NativeGenerator.GENERATOR_THROW, v);
-                                    }
-                                });
-                    };
+            onRejected = new Rejected();
         }
         await.value = null;
         await.sourceName = function.getDescriptor().getSourceName();
@@ -114,6 +132,37 @@ class AsyncFunctionDriver {
         tracker = AsyncTracker.of(cx);
         tracker.add(await);
         awaited.react(cx, scope, onFulfilled, onRejected);
+    }
+
+    /** Resumes the body with the rejection of the awaited promise. */
+    private final class Rejected implements NativePromise.ReactionCall {
+        @Override
+        public void invoke(Context c, VarScope s, Object v) {
+            boolean quiet = resumed().quiet;
+            AsyncRuntime.inTopCall(
+                    c,
+                    scope,
+                    () -> {
+                        if (quiet) {
+                            run(c, NativeGenerator.GENERATOR_SEND, Undefined.instance);
+                        } else {
+                            run(c, NativeGenerator.GENERATOR_THROW, v);
+                        }
+                    });
+        }
+
+        /**
+         * The rejection is thrown at the await: a catch handler around it catches it, otherwise it
+         * rejects the promise of the function. A quiet await drops it.
+         */
+        @Override
+        public boolean catches(Context cx, int depth) {
+            AsyncRuntime.Await await = suspended;
+            if (await == null || await.quiet || CatchPrediction.frameCatches(savedState)) {
+                return true;
+            }
+            return CatchPrediction.promiseCatches(cx, rejectionTarget(), depth);
+        }
     }
 
     private AsyncRuntime.Await resumed() {

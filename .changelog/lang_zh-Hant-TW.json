@@ -11,8 +11,20 @@
       "released_date": "2026/11/13",
       "entries": [
         {
+          "category": "feature",
+          "text": "除錯器能在例外擲出時知道它會不會被捕捉: `DebugFrame` 新增 `onExceptionThrown(cx, ex, willBeCaught)`, 預設轉而呼叫原有方法, 既有的除錯器不受影響. 判斷時考慮各層呼叫端的 `catch` 與 `finally`, 產生器, 續體, 夾在中間的 Java 呼叫, 以及 Promise 與 async 函式的處理函式; 沒有除錯器時沒有額外負擔"
+        },
+        {
           "category": "fix",
           "text": "解譯模式下 async 函式的呼叫堆疊: 第一個 `await` 之前在巢狀呼叫裡取 `new Error().stack` 不再擲出 `ArrayIndexOutOfBoundsException`, 堆疊框架與行號和編譯模式一致; 續體恢復之後在巢狀呼叫裡取堆疊也不再出錯"
+        },
+        {
+          "category": "fix",
+          "text": "除錯時 `debugger` 陳述式停在它自己所在的行, 不再顯示為上一個陳述式的行"
+        },
+        {
+          "category": "fix",
+          "text": "續體 (協程) 恢復後, 除錯器重新收到各層函式與指令碼頂層的進入事件, 進入與離開成對, 呼叫堆疊不再缺少框架"
         }
       ]
     },

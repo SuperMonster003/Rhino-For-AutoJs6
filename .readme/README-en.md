@@ -68,7 +68,10 @@ This history records maintenance changes to this fork by date. Official Rhino re
 
 ###### 2026/11/13
 
+* `Feature` Debuggers can tell, when an exception is thrown, whether it will be caught: `DebugFrame` gains `onExceptionThrown(cx, ex, willBeCaught)`, which calls the existing method by default, so existing debuggers are unaffected. The answer takes into account `catch` and `finally` in every caller, generators, continuations, Java calls in between, and the handlers of promises and async functions; there is no extra cost without a debugger
 * `Fix` Call stacks of async functions in interpreted mode: taking `new Error().stack` in a nested call before the first `await` no longer throws `ArrayIndexOutOfBoundsException`, and the frames and line numbers match compiled mode. Taking the stack in a nested call after a continuation is resumed no longer fails either
+* `Fix` When debugging, a `debugger` statement stops on its own line instead of the line of the previous statement
+* `Fix` After a continuation (coroutine) is resumed, the debugger receives the enter events of every function and of the top level of the script again, so enters and exits stay paired and no frames are missing from the call stack
 
 ### 2026-11-03
 

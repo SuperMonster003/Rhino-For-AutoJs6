@@ -68,7 +68,10 @@ Cet historique consigne par date les changements de maintenance de cette variant
 
 ###### 2026/11/13
 
+* `Fonctionnalité` Les débogueurs savent, au moment où une exception est levée, si elle sera interceptée: `DebugFrame` gagne `onExceptionThrown(cx, ex, willBeCaught)`, qui appelle par défaut la méthode existante, si bien que les débogueurs existants ne sont pas affectés. La réponse tient compte des `catch` et `finally` de chaque appelant, des générateurs, des continuations, des appels Java intermédiaires et des gestionnaires des promesses et des fonctions async; sans débogueur, il n'y a aucun coût supplémentaire
 * `Correction` Piles d'appels des fonctions async en mode interprété: lire `new Error().stack` dans un appel imbriqué avant le premier `await` ne lève plus `ArrayIndexOutOfBoundsException`, et les cadres et numéros de ligne sont les mêmes qu'en mode compilé. Lire la pile dans un appel imbriqué après la reprise d'une continuation n'échoue plus non plus
+* `Correction` Au débogage, une instruction `debugger` s'arrête sur sa propre ligne et non plus sur celle de l'instruction précédente
+* `Correction` Après la reprise d'une continuation (coroutine), le débogueur reçoit de nouveau les événements d'entrée de chaque fonction et du niveau supérieur du script: entrées et sorties restent appariées et la pile d'appels ne perd plus de cadres
 
 ### 2026-11-03
 

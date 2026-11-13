@@ -11,8 +11,20 @@
       "released_date": "2026/11/13",
       "entries": [
         {
+          "category": "feature",
+          "text": "調試器能在異常拋出時知道它會不會被捕獲: `DebugFrame` 新增 `onExceptionThrown(cx, ex, willBeCaught)`, 默認轉調原有方法, 已有的調試器不受影響. 判斷時考慮各層調用者的 `catch` 與 `finally`, 生成器, 續體, 夾在中間的 Java 調用, 以及 Promise 與 async 函數的處理函數; 沒有調試器時沒有額外開銷"
+        },
+        {
           "category": "fix",
           "text": "解釋模式下 async 函數的調用棧: 第一個 `await` 之前在嵌套調用裡取 `new Error().stack` 不再拋出 `ArrayIndexOutOfBoundsException`, 棧幀與行號和編譯模式一致; 續體恢復之後在嵌套調用裡取棧也不再出錯"
+        },
+        {
+          "category": "fix",
+          "text": "調試時 `debugger` 語句停在它自己所在的行, 不再顯示為上一條語句的行"
+        },
+        {
+          "category": "fix",
+          "text": "續體 (協程) 恢復後, 調試器重新收到各層函數與腳本頂層的進入事件, 進入與退出成對, 調用棧不再缺幀"
         }
       ]
     },

@@ -180,14 +180,22 @@ public final class NativeAsyncGenerator extends ScriptableObject {
         }
     }
 
-    /** AsyncGeneratorResume. */
+    /**
+     * AsyncGeneratorResume, for the caller of next, return or throw
+     * (AsyncFunctionDriver.callerRun).
+     */
     private void resume(Context cx, Request request) {
         boolean started = state != State.SUSPENDED_START;
         state = State.EXECUTING;
-        if (started) {
-            unwrapResumption(cx, request.kind, request.value);
-        } else {
-            driver.run(cx, NativeGenerator.GENERATOR_SEND, Undefined.instance);
+        boolean saved = driver.callerRun();
+        try {
+            if (started) {
+                unwrapResumption(cx, request.kind, request.value);
+            } else {
+                driver.run(cx, NativeGenerator.GENERATOR_SEND, Undefined.instance);
+            }
+        } finally {
+            driver.callerReturned(saved);
         }
     }
 
@@ -422,6 +430,12 @@ public final class NativeAsyncGenerator extends ScriptableObject {
         @Override
         void threw(Context cx, Object value) {
             finish(cx, Kind.THROW, value);
+        }
+
+        @Override
+        NativePromise rejectionTarget() {
+            Request request = queue.peek();
+            return request == null ? null : request.promise;
         }
 
         @Override

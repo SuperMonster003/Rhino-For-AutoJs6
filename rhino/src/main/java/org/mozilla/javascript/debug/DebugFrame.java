@@ -44,6 +44,20 @@ public interface DebugFrame {
      */
     default void onExceptionThrown(Context cx, Throwable ex) {}
 
+    // AutoJs6: async: called when an exception is thrown, with whether a JavaScript handler will
+    // AutoJs6: async: catch it (appendix C Q72). The interpreter (optimization level -1) calls
+    // AutoJs6: async: this method, whose default calls the one above; other execution methods
+    // AutoJs6: async: call that one only. willBeCaught follows the exception as it unwinds:
+    // AutoJs6: async: the catch handlers of the frames (not finally, nor a handler that always
+    // AutoJs6: async: rethrows), Java code between frames (taken to pass it on), and promises
+    // AutoJs6: async: where Rhino turns it into a rejection (a handler of the promise, or an
+    // AutoJs6: async: await in a try block). It is true for the control flow of the engine
+    // AutoJs6: async: (ContinuationPending, a generator closing).
+    default void onExceptionThrown( // AutoJs6: async
+            Context cx, Throwable ex, boolean willBeCaught) { // AutoJs6: async
+        onExceptionThrown(cx, ex); // AutoJs6: async
+    } // AutoJs6: async
+
     /**
      * Called when the function or script for this frame is about to return.
      *

@@ -3185,6 +3185,7 @@ public class Context implements Closeable {
     private int maximumInterpreterStackDepth;
     private WrapFactory wrapFactory;
     Debugger debugger;
+    CatchPrediction.Boundary catchBoundary; // AutoJs6: async: only with a debugger (Q72)
     private Object debuggerData;
     private int enterCount;
     private Object propertyListeners;

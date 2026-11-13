@@ -393,6 +393,7 @@ class CodeGenerator<T extends ScriptOrFn<T>> {
                 break;
 
             case Token.DEBUGGER:
+                updateLineNumber(node); // AutoJs6: class syntax: its own line (appendix C Q70)
                 addIcode(Icode.DEBUGGER);
                 break;
 
@@ -482,6 +483,10 @@ class CodeGenerator<T extends ScriptOrFn<T>> {
                     addIndexOp(Icode.SCOPE_SAVE, scopeLocal);
 
                     int tryStart = iCodeTop;
+                    boolean rethrows = false; // AutoJs6: async: a catch that always rethrows (Q72)
+                    for (Node c = child; c != null; c = c.getNext()) { // AutoJs6: async
+                        rethrows |= c.getType() == Token.RETHROW; // AutoJs6: async
+                    } // AutoJs6: async
                     boolean savedFlag = itsInTryFlag;
                     itsInTryFlag = true;
                     while (child != null) {
@@ -500,6 +505,11 @@ class CodeGenerator<T extends ScriptOrFn<T>> {
                                 false,
                                 exceptionObjectLocal,
                                 scopeLocal);
+                        if (rethrows) { // AutoJs6: async
+                            int[] table = itsData.exceptionTable; // AutoJs6: async
+                            int top = exceptionTableTop; // AutoJs6: async
+                            CatchPrediction.markRethrowing(table, top); // AutoJs6: async
+                        } // AutoJs6: async
                     }
                     Node finallyTarget = tryNode.getFinally();
                     if (finallyTarget != null) {
