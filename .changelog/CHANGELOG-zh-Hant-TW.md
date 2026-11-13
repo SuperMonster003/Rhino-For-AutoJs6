@@ -17,6 +17,12 @@
 
 [閱讀原始 Rhino 官方 README](https://github.com/mozilla/rhino/blob/d878324a6f515c09d8ca49005fdd22b944b4df89/README.md). 此入口固定至提交 `d878324a6f515c09d8ca49005fdd22b944b4df89`, 保留上游原有語言與相對連結的上下文. 這份原始文件僅作留存, 不參與翻譯; 本頁及其其他語言版本介紹本分支.
 
+# 2026-11-13
+
+###### 2026/11/13
+
+* `修復` 解譯模式下 async 函式的呼叫堆疊: 第一個 `await` 之前在巢狀呼叫裡取 `new Error().stack` 不再擲出 `ArrayIndexOutOfBoundsException`, 堆疊框架與行號和編譯模式一致; 續體恢復之後在巢狀呼叫裡取堆疊也不再出錯
+
 # 2026-11-03
 
 ###### 2026/11/03

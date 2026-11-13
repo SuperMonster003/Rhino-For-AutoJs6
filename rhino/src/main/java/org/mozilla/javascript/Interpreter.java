@@ -1217,9 +1217,16 @@ public final class Interpreter extends AInterpreter<CallFrame, InterpreterData<?
                 JSFunction fn = (JSFunction) generatorFrame.fnOrScript; // AutoJs6: async
                 // The body runs in a frame of its own with the same activation. // AutoJs6: async
                 ScriptRuntime.exitActivationFunction(cx); // AutoJs6: async
+                // The next frame is its caller, as in compiled mode (Q68). // AutoJs6: async
+                ACallFrame<?, ?> last = cx.lastInterpreterFrame; // AutoJs6: async
+                cx.lastInterpreterFrame = // AutoJs6: async
+                        frame.parentFrame != null // AutoJs6: async
+                                ? frame.parentFrame // AutoJs6: async
+                                : frame.previousInterpreterFrame; // AutoJs6: async
                 try { // AutoJs6: async
                     frame.result = AsyncRuntime.start(cx, fn, generatorFrame); // AutoJs6: async
                 } finally { // AutoJs6: async
+                    cx.lastInterpreterFrame = last; // AutoJs6: async
                     ScriptRuntime.enterActivationFunction(cx, frame.scope); // AutoJs6: async
                 } // AutoJs6: async
                 return; // AutoJs6: async

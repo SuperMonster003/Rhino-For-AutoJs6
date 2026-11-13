@@ -281,7 +281,7 @@ class CodeGenerator<T extends ScriptOrFn<T>> {
         }
         if (lineno == lineNumber) return;
         if (itsData.firstLinePC < 0) {
-            itsData.firstLinePC = lineno;
+            itsData.firstLinePC = iCodeTop + 1; // AutoJs6: async: the pc of the operand (Q68)
         }
         lineNumber = lineno;
         addIcode(Icode.LINE);

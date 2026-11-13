@@ -167,7 +167,7 @@ public abstract class ACallFrame<T extends ACallFrame<T, U>, U extends ACompiler
                             : previousInterpreterFrame.getPcSourceLineStart();
         } else {
             frameIndex = original.frameIndex;
-            parentPC = parentFrame.parentPC;
+            parentPC = original.parentPC; // AutoJs6: async: not of the parent (Q68)
         }
 
         fnOrScript = original.fnOrScript;

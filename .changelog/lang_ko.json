@@ -7,6 +7,15 @@
     "dependency": "의존성"
   },
   "$data": {
+    "2026-11-13": {
+      "released_date": "2026/11/13",
+      "entries": [
+        {
+          "category": "fix",
+          "text": "인터프리터 모드에서 async 함수의 호출 스택: 첫 번째 `await` 전에 중첩 호출에서 `new Error().stack`을 가져와도 더 이상 `ArrayIndexOutOfBoundsException`이 발생하지 않으며, 프레임과 줄 번호가 컴파일 모드와 같습니다. 컨티뉴에이션을 재개한 뒤 중첩 호출에서 스택을 가져올 때도 더 이상 실패하지 않습니다"
+        }
+      ]
+    },
     "2026-11-03": {
       "released_date": "2026/11/03",
       "entries": [

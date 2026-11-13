@@ -7,6 +7,15 @@
     "dependency": "Dependency"
   },
   "$data": {
+    "2026-11-13": {
+      "released_date": "2026/11/13",
+      "entries": [
+        {
+          "category": "fix",
+          "text": "Call stacks of async functions in interpreted mode: taking `new Error().stack` in a nested call before the first `await` no longer throws `ArrayIndexOutOfBoundsException`, and the frames and line numbers match compiled mode. Taking the stack in a nested call after a continuation is resumed no longer fails either"
+        }
+      ]
+    },
     "2026-11-03": {
       "released_date": "2026/11/03",
       "entries": [

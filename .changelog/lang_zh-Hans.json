@@ -7,6 +7,15 @@
     "dependency": "依赖"
   },
   "$data": {
+    "2026-11-13": {
+      "released_date": "2026/11/13",
+      "entries": [
+        {
+          "category": "fix",
+          "text": "解释模式下 async 函数的调用栈: 第一个 `await` 之前在嵌套调用里取 `new Error().stack` 不再抛出 `ArrayIndexOutOfBoundsException`, 栈帧与行号和编译模式一致; 续体恢复之后在嵌套调用里取栈也不再出错"
+        }
+      ]
+    },
     "2026-11-03": {
       "released_date": "2026/11/03",
       "entries": [

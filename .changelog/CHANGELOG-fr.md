@@ -17,6 +17,12 @@ Cet historique consigne par date les changements de maintenance de cette variant
 
 [Lire le README officiel original de Rhino](https://github.com/mozilla/rhino/blob/d878324a6f515c09d8ca49005fdd22b944b4df89/README.md). Ce lien cible le commit `d878324a6f515c09d8ca49005fdd22b944b4df89`, conservant la langue d'origine et le contexte des liens relatifs. Le document original est conservé sans traduction; cette page et ses autres versions linguistiques présentent cette variante.
 
+# 2026-11-13
+
+###### 2026/11/13
+
+* `Correction` Piles d'appels des fonctions async en mode interprété: lire `new Error().stack` dans un appel imbriqué avant le premier `await` ne lève plus `ArrayIndexOutOfBoundsException`, et les cadres et numéros de ligne sont les mêmes qu'en mode compilé. Lire la pile dans un appel imbriqué après la reprise d'une continuation n'échoue plus non plus
+
 # 2026-11-03
 
 ###### 2026/11/03

@@ -17,6 +17,12 @@ Este historial registra por fecha los cambios de mantenimiento de esta bifurcaci
 
 [Leer el README oficial original de Rhino](https://github.com/mozilla/rhino/blob/d878324a6f515c09d8ca49005fdd22b944b4df89/README.md). Este enlace está fijado al commit `d878324a6f515c09d8ca49005fdd22b944b4df89`, conservando el idioma original y el contexto de los enlaces relativos. El documento original se conserva sin traducir; esta página y sus versiones en otros idiomas describen esta bifurcación.
 
+# 2026-11-13
+
+###### 2026/11/13
+
+* `Corrección` Pilas de llamadas de las funciones async en modo interpretado: leer `new Error().stack` en una llamada anidada antes del primer `await` ya no lanza `ArrayIndexOutOfBoundsException`, y los marcos y números de línea coinciden con el modo compilado. Leer la pila en una llamada anidada tras reanudar una continuación tampoco falla ya
+
 # 2026-11-03
 
 ###### 2026/11/03

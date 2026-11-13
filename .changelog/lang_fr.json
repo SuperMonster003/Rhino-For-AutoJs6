@@ -7,6 +7,15 @@
     "dependency": "Dépendance"
   },
   "$data": {
+    "2026-11-13": {
+      "released_date": "2026/11/13",
+      "entries": [
+        {
+          "category": "fix",
+          "text": "Piles d'appels des fonctions async en mode interprété: lire `new Error().stack` dans un appel imbriqué avant le premier `await` ne lève plus `ArrayIndexOutOfBoundsException`, et les cadres et numéros de ligne sont les mêmes qu'en mode compilé. Lire la pile dans un appel imbriqué après la reprise d'une continuation n'échoue plus non plus"
+        }
+      ]
+    },
     "2026-11-03": {
       "released_date": "2026/11/03",
       "entries": [

@@ -17,6 +17,12 @@
 
 [閱讀原始 Rhino 官方 README](https://github.com/mozilla/rhino/blob/d878324a6f515c09d8ca49005fdd22b944b4df89/README.md). 該入口固定至提交 `d878324a6f515c09d8ca49005fdd22b944b4df89`, 保留上游原有語言與相對連結的上下文. 這份原始文檔僅作留存, 不參與翻譯; 本頁及其其他語言版本介紹本分支.
 
+# 2026-11-13
+
+###### 2026/11/13
+
+* `修復` 解釋模式下 async 函數的調用棧: 第一個 `await` 之前在嵌套調用裡取 `new Error().stack` 不再拋出 `ArrayIndexOutOfBoundsException`, 棧幀與行號和編譯模式一致; 續體恢復之後在嵌套調用裡取棧也不再出錯
+
 # 2026-11-03
 
 ###### 2026/11/03

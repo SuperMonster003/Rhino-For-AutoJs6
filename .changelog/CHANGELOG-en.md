@@ -17,6 +17,12 @@ This history records maintenance changes to this fork by date. Official Rhino re
 
 [Read the original official Rhino README](https://github.com/mozilla/rhino/blob/d878324a6f515c09d8ca49005fdd22b944b4df89/README.md). This entry is pinned to commit `d878324a6f515c09d8ca49005fdd22b944b4df89`, preserving the upstream language and the context of relative links. The original document is retained without translation; this page and its other language versions describe this fork.
 
+# 2026-11-13
+
+###### 2026/11/13
+
+* `Fix` Call stacks of async functions in interpreted mode: taking `new Error().stack` in a nested call before the first `await` no longer throws `ArrayIndexOutOfBoundsException`, and the frames and line numbers match compiled mode. Taking the stack in a nested call after a continuation is resumed no longer fails either
+
 # 2026-11-03
 
 ###### 2026/11/03

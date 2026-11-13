@@ -64,6 +64,12 @@ AutoJs6 从 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar` 引用完整 JAR. 宿主
 
 此处按日期记录本分支的维护变更. Rhino 官方发行历史继续保留在上游发行说明中, 不作为本分支的新版本记录.
 
+### 2026-11-13
+
+###### 2026/11/13
+
+* `修复` 解释模式下 async 函数的调用栈: 第一个 `await` 之前在嵌套调用里取 `new Error().stack` 不再抛出 `ArrayIndexOutOfBoundsException`, 栈帧与行号和编译模式一致; 续体恢复之后在嵌套调用里取栈也不再出错
+
 ### 2026-11-03
 
 ###### 2026/11/03
@@ -89,27 +95,6 @@ AutoJs6 从 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar` 引用完整 JAR. 宿主
 * `修复` `switch` 各 `case` 里的函数声明在进入 `switch` 时就初始化, 没走到的 `case` 里声明的函数也能调用; 非严格模式下外层的同名变量要走到声明时才赋值
 * `修复` 调试模式下, 含 `for-of`, 解构, `class ... extends`, `for await` 的脚本不再因为读取行号失败而无法编译
 * `修复` 块内的函数声明与 `switch` 里的一样: 进入块时就初始化, 非严格模式下外层的同名变量要走到声明时才赋值, 解构的 `catch` 参数绑定了同一个名字时不赋值. 带标签的函数声明 (`l: function f() {}`) 也提前初始化
-
-### 2026-10-31
-
-###### 2026/10/31
-
-* `新增` `class` 语法: 类声明与表达式, `extends` / `super`, 实例与静态字段, 静态块, 私有名 (`#x`), 类定义的源码由 `toString` 返回; 解释与编译模式均支持, `async` 方法留待后续版本
-* `新增` 内建构造器可被 `class` 继承: `Error`, `Array`, `Map`, `Set`, `Date`, `RegExp`, TypedArray 等按 `new.target` 创建实例, 内建方法返回子类实例
-* `新增` `class` 可继承 Java 类与接口 (本分支独有): `class X extends java.lang.Thread`, 多个接口写 `class X extends JavaAdapter(Base, I1, I2)`; 实例包装 Java 对象, 原型指向 `X.prototype`, 并带有宿主 `WrapFactory` 为该对象添加的成员
-* `新增` 调用与 `new` 中的实参展开: `f(...args)`, `o.m(...args)`, `super.m(...args)`, `new F(...args)` (此前编译时报内部错误, 整个脚本无法运行)
-* `修复` 逻辑赋值 `&&=` / `||=` / `??=` 不短路的问题 (总是写回, 会调用 setter, 在只读属性上报错)
-* `修复` 数组解构, 数组展开与 `for...of` 偏离迭代协议的问题: 变量解构不走迭代器 (`Set` 与生成器解构得到 undefined), 展开时空洞不查原型链, 提前退出时未关闭或多余关闭迭代器; 不可迭代的类数组对象解构时改为报 TypeError
-* `修复` `Proxy` 与 `Reflect` 偏离 ES2024 内部方法的问题: 各 trap 的转发与不变式检查, 原型链上的 Proxy, `Reflect` 的数组下标键, `__proto__` 对 Proxy 经 trap
-* `修复` `with` 语句不读取 `Symbol.unscopables` 与重复解析绑定的问题, 以及严格模式下给已删除的全局绑定赋值未报 ReferenceError 的问题
-* `修复` TypedArray 对数字规范字符串键 (含 `NaN`, `-0`) 的读写, `in`, `delete`, `Object.defineProperty` 与键顺序偏离规范的问题
-* `修复` `Set` 的集合方法 (`union` 等) 读取类集合参数的顺序与检查偏离规范, 以及 `Object.fromEntries` 读条目时不查原型链的问题
-* `修复` 解构默认值在目标已有值时不生效的问题, 以及 `valueOf` / `toString` 返回 null 的对象转原始值时结果错误的问题
-* `修复` 生成器中未加括号的 `yield` 在逗号表达式, 条件分支, 对象展开与计算属性名中解析失败的问题
-* `修复` 编译模式下内联 `__proto__` 的对象字面量里 `super` 读到 undefined, 以及数字变量作被调用者时抛 VerifyError (应为 TypeError) 的问题
-* `优化` `BigInt.asIntN` / `BigInt.asUintN`, DataView 的 `setBigInt64` / `setBigUint64` 与 BigInt 类型的 TypedArray 传入 Number 时按规范报 TypeError (此前转换后继续), 需写 `BigInt(x)`
-* `优化` 严格模式 (含 `class` 体) 下 `Proxy` 的 `set` trap 返回 false 时赋值报 TypeError, 写入 `set: undefined` 的访问器同样报 TypeError
-* `优化` 数组展开 `[...a]` 与实参展开对密集普通数组使用快速路径, 迭代器未被改写时直接复制
 
 [完整分支维护记录](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.changelog/CHANGELOG-zh-Hans.md)
 

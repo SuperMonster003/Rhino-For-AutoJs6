@@ -64,6 +64,12 @@ AutoJs6는 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar`의 전체 JAR을 참조�
 
 이 이력은 포크의 유지 관리 변경 사항을 날짜별로 기록합니다. Rhino 공식 릴리스 이력은 업스트림 릴리스 노트에 유지되며 이 포크의 새 버전으로 기록하지 않습니다.
 
+### 2026-11-13
+
+###### 2026/11/13
+
+* `수정` 인터프리터 모드에서 async 함수의 호출 스택: 첫 번째 `await` 전에 중첩 호출에서 `new Error().stack`을 가져와도 더 이상 `ArrayIndexOutOfBoundsException`이 발생하지 않으며, 프레임과 줄 번호가 컴파일 모드와 같습니다. 컨티뉴에이션을 재개한 뒤 중첩 호출에서 스택을 가져올 때도 더 이상 실패하지 않습니다
+
 ### 2026-11-03
 
 ###### 2026/11/03
@@ -89,27 +95,6 @@ AutoJs6는 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar`의 전체 JAR을 참조�
 * `수정` `switch`의 각 `case`에 있는 함수 선언은 `switch`에 들어갈 때 초기화되어, 실행되지 않는 `case`에서 선언한 함수도 호출할 수 있습니다. 비엄격 모드에서 바깥쪽 같은 이름의 변수는 선언에 도달했을 때 대입됩니다
 * `수정` 디버그 모드에서 `for-of`, 구조 분해, `class ... extends`, `for await`가 포함된 스크립트가 줄 번호를 읽지 못해 컴파일되지 않던 문제를 수정했습니다
 * `수정` 블록 안의 함수 선언은 `switch`와 같이 동작합니다: 블록에 들어갈 때 초기화되고, 비엄격 모드에서 바깥쪽 같은 이름의 변수는 선언에 도달했을 때 대입되며, 구조 분해 `catch` 매개변수가 같은 이름을 바인딩하면 대입되지 않습니다. 레이블이 붙은 함수 선언 (`l: function f() {}`)도 미리 초기화됩니다
-
-### 2026-10-31
-
-###### 2026/10/31
-
-* `추가` `class` 구문: 클래스 선언과 표현식, `extends` / `super`, 인스턴스 및 정적 필드, 정적 블록, 비공개 이름 (`#x`), `toString` 은 클래스 정의 소스를 반환; 해석 및 컴파일 모드 모두 지원, `async` 메서드는 이후 버전에서 지원
-* `추가` 내장 생성자를 `class` 로 상속 가능: `Error`, `Array`, `Map`, `Set`, `Date`, `RegExp`, TypedArray 등은 `new.target` 에 따라 인스턴스를 만들고, 내장 메서드는 하위 클래스 인스턴스를 반환
-* `추가` `class` 로 Java 클래스와 인터페이스 상속 가능 (이 포크 전용): `class X extends java.lang.Thread`, 여러 인터페이스는 `class X extends JavaAdapter(Base, I1, I2)`; 인스턴스는 Java 객체를 감싸고 프로토타입은 `X.prototype` 이며, 호스트의 `WrapFactory` 가 그 객체에 추가한 멤버도 가짐
-* `추가` 호출과 `new` 의 스프레드 인수: `f(...args)`, `o.m(...args)`, `super.m(...args)`, `new F(...args)` (이전에는 컴파일 시 내부 오류가 발생해 스크립트 전체를 실행할 수 없었음)
-* `수정` 논리 대입 `&&=` / `||=` / `??=` 이 단락되지 않던 문제 (항상 다시 기록하여 setter 가 호출되고 읽기 전용 속성에서 오류 발생)
-* `수정` 배열 구조 분해, 스프레드, `for...of` 가 반복 프로토콜에서 벗어나던 문제: 변수 구조 분해가 반복자를 쓰지 않음 (`Set` 이나 제너레이터에서 undefined), 스프레드가 빈 칸에서 프로토타입 체인을 보지 않음, 조기 종료 시 반복자를 닫지 않거나 불필요하게 닫음; 반복 불가능한 유사 배열 객체의 구조 분해는 이제 TypeError
-* `수정` `Proxy` 와 `Reflect` 가 ES2024 내부 메서드에서 벗어나던 문제: 각 트랩의 전달과 불변식 검사, 프로토타입 체인의 Proxy, `Reflect` 의 배열 인덱스 키, Proxy 에 대한 `__proto__` 의 트랩 경유
-* `수정` `with` 문이 `Symbol.unscopables` 를 읽지 않고 바인딩을 여러 번 해석하던 문제, 그리고 엄격 모드에서 삭제된 전역 바인딩에 대입해도 ReferenceError 가 나지 않던 문제
-* `수정` TypedArray 의 정규 숫자 문자열 키 (`NaN`, `-0` 포함) 에 대한 읽기와 쓰기, `in`, `delete`, `Object.defineProperty`, 키 순서가 사양에서 벗어나던 문제
-* `수정` `Set` 의 집합 메서드 (`union` 등) 가 유사 집합 인수를 읽는 순서와 검사가 사양에서 벗어나던 문제, 그리고 `Object.fromEntries` 가 항목의 프로토타입 체인을 보지 않던 문제
-* `수정` 대상에 이미 값이 있으면 구조 분해 기본값이 적용되지 않던 문제, 그리고 `valueOf` / `toString` 이 null 을 반환하는 객체의 원시값 변환 결과가 잘못되던 문제
-* `수정` 제너레이터의 괄호 없는 `yield` 가 쉼표 표현식, 조건 분기, 객체 스프레드, 계산된 속성 이름에서 구문 분석에 실패하던 문제
-* `수정` 컴파일 모드에서 인라인 `__proto__` 가 있는 객체 리터럴의 `super` 가 undefined 를 읽던 문제, 그리고 숫자 변수를 호출하면 TypeError 대신 VerifyError 가 나던 문제
-* `개선` `BigInt.asIntN` / `BigInt.asUintN`, DataView 의 `setBigInt64` / `setBigUint64`, BigInt 타입 TypedArray 는 Number 를 넘기면 사양대로 TypeError (이전에는 변환 후 계속); `BigInt(x)` 로 작성해야 함
-* `개선` 엄격 모드 (`class` 본문 포함) 에서 `Proxy` 의 `set` 트랩이 false 를 반환하면 대입이 TypeError 이며, `set: undefined` 접근자에 쓰는 것도 동일
-* `개선` 배열 스프레드 `[...a]` 와 스프레드 인수는 밀집 일반 배열에서 반복자가 변경되지 않았으면 바로 복사하는 빠른 경로를 사용
 
 [전체 포크 유지 관리 이력](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.changelog/CHANGELOG-ko.md)
 

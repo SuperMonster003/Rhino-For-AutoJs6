@@ -7,6 +7,15 @@
     "dependency": "Dependencia"
   },
   "$data": {
+    "2026-11-13": {
+      "released_date": "2026/11/13",
+      "entries": [
+        {
+          "category": "fix",
+          "text": "Pilas de llamadas de las funciones async en modo interpretado: leer `new Error().stack` en una llamada anidada antes del primer `await` ya no lanza `ArrayIndexOutOfBoundsException`, y los marcos y números de línea coinciden con el modo compilado. Leer la pila en una llamada anidada tras reanudar una continuación tampoco falla ya"
+        }
+      ]
+    },
     "2026-11-03": {
       "released_date": "2026/11/03",
       "entries": [
