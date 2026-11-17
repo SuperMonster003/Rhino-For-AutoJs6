@@ -17,6 +17,12 @@ This history records maintenance changes to this fork by date. Official Rhino re
 
 [Read the original official Rhino README](https://github.com/mozilla/rhino/blob/d878324a6f515c09d8ca49005fdd22b944b4df89/README.md). This entry is pinned to commit `d878324a6f515c09d8ca49005fdd22b944b4df89`, preserving the upstream language and the context of relative links. The original document is retained without translation; this page and its other language versions describe this fork.
 
+# 2026-11-17
+
+###### 2026/11/17
+
+* `Feature` Debuggers can watch writes (data breakpoints): the new `DataWatches` watches own data properties of objects, array elements and, in interpreted mode, variables (locals kept in registers, closure variables, globals, block and top-level `let`), and hands every new value to the debugger on the writing thread right after the write; `Object.defineProperty` reports only a changed value. Accessors, built-in properties, Java objects, typed arrays, proxies, read-only properties and constants cannot be watched; without watches a property write costs one more bit test
+
 # 2026-11-13
 
 ###### 2026/11/13

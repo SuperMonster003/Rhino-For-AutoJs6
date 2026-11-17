@@ -17,6 +17,12 @@ Cet historique consigne par date les changements de maintenance de cette variant
 
 [Lire le README officiel original de Rhino](https://github.com/mozilla/rhino/blob/d878324a6f515c09d8ca49005fdd22b944b4df89/README.md). Ce lien cible le commit `d878324a6f515c09d8ca49005fdd22b944b4df89`, conservant la langue d'origine et le contexte des liens relatifs. Le document original est conservé sans traduction; cette page et ses autres versions linguistiques présentent cette variante.
 
+# 2026-11-17
+
+###### 2026/11/17
+
+* `Fonctionnalité` Les débogueurs peuvent surveiller les écritures (points d'arrêt sur données): le nouveau `DataWatches` surveille les propriétés de données propres des objets, les éléments de tableau et, en mode interprété, les variables (locales gardées dans des registres, variables de fermeture, globales, `let` de bloc et de premier niveau), et transmet chaque nouvelle valeur sur le thread qui écrit, juste après l'écriture; `Object.defineProperty` ne signale qu'une valeur modifiée. Les accesseurs, propriétés intégrées, objets Java, tableaux typés, proxys, propriétés en lecture seule et constantes ne peuvent pas être surveillés; sans surveillance, une écriture de propriété ne coûte qu'un test de bit de plus
+
 # 2026-11-13
 
 ###### 2026/11/13

@@ -64,6 +64,12 @@ AutoJs6 references the complete JAR at `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.ja
 
 This history records maintenance changes to this fork by date. Official Rhino release history remains in the upstream release notes and is not presented as new releases of this fork.
 
+### 2026-11-17
+
+###### 2026/11/17
+
+* `Feature` Debuggers can watch writes (data breakpoints): the new `DataWatches` watches own data properties of objects, array elements and, in interpreted mode, variables (locals kept in registers, closure variables, globals, block and top-level `let`), and hands every new value to the debugger on the writing thread right after the write; `Object.defineProperty` reports only a changed value. Accessors, built-in properties, Java objects, typed arrays, proxies, read-only properties and constants cannot be watched; without watches a property write costs one more bit test
+
 ### 2026-11-13
 
 ###### 2026/11/13
@@ -81,24 +87,6 @@ This history records maintenance changes to this fork by date. Official Rhino re
 * `Fix` Promises work with several threads: a reaction added while another thread settles a `NativePromise` is no longer lost, and an embedder can override `Context.forwardTask` to settle on a thread with an event loop and to resume `await` on the thread of its async function
 * `Fix` Errors in Promises keep their form: when an executor or a reaction fails with an engine error, the rejection carries the same error object that `catch` gets, with its message, position and stack. Unhandled rejections are reported in the order they happened
 * `Fix` A continuation that cannot be captured no longer disturbs the running function: after that error was caught, a generator or an async function resumed from the wrong place
-
-### 2026-11-02
-
-###### 2026/11/02
-
-* `Feature` `async` / `await`: async functions, methods and arrow functions return a native `Promise`, and the code after `await` continues in a microtask; both interpreted and compiled modes
-* `Feature` `for await` and async generators (`async function*`), `Symbol.asyncIterator`, `yield*` delegating to async and sync iterators, and async methods in classes and object literals
-* `Improvement` Embedding: `AsyncTracker` reports the number of suspended async functions and the first suspension point, and `UnhandledRejectionTracker` is now per `Context`, so script threads no longer see each other's rejections
-* `Fix` Nested `try` in generators in compiled mode: the outer `catch` missed the exception when the inner block rethrew it or had a `yield` in its `finally`
-* `Fix` A strict function body resumed in a generator took the strictness of its caller; it now always runs with its own
-* `Fix` `Promise.all` / `Promise.race` / `Promise.any` read `resolve` before the iterator and reject when that throws; a throwing `then` getter now rejects instead of propagating
-* `Fix` `new Function` builds its source as the specification says: a parameter ending in a `//` comment no longer fails and generators read `function*`; `Function.prototype.toString` works on a callable `Proxy`
-* `Fix` Optional chains short-circuit as a whole: `a?.b.c` is `undefined` when `a` is `null` or `undefined`, and later indexes and arguments are not evaluated. Only `?.` tests its value, so `a?.b.c` throws a TypeError when `a.b` is `undefined`, and `a?.b()` throws one when the method is missing. `eval?.()` is an indirect call, `delete a?.b.c` is `true` when it short-circuits, and a tagged template on a chain or `new a?.b()` is a syntax error
-* `Fix` `async` function and generator declarations inside a block are block-scoped: they are not visible outside the block and no longer overwrite an outer variable of the same name; plain functions behave as before
-* `Fix` In compiled mode, a `yield` or `await` nested in another one runs where it is written in generators and `async` functions: `yield [g(1), yield 'x']` calls `g(1)` first, and `await (u ? await g() : 2)` no longer calls `g()` when `u` is false. `[a, b] = [1, yield 2]` no longer fails with `$0` is not defined
-* `Fix` Function declarations in the `case` clauses of a `switch` are initialized on entering the `switch`, so a function declared in a `case` that does not run can be called; in sloppy mode an outer variable of the same name is assigned only when the declaration is reached
-* `Fix` In debug mode, scripts with `for-of`, destructuring, `class ... extends` or `for await` no longer fail to compile because their line numbers could not be read
-* `Fix` Function declarations in a block work like those of a `switch`: they are initialized on entering the block, and in sloppy mode an outer variable of the same name is assigned only when the declaration is reached, and not at all when a destructuring `catch` parameter binds that name. Labelled function declarations (`l: function f() {}`) are initialized early too
 
 [Full fork maintenance history](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.changelog/CHANGELOG-en.md)
 

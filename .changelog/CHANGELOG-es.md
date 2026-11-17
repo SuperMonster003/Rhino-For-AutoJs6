@@ -17,6 +17,12 @@ Este historial registra por fecha los cambios de mantenimiento de esta bifurcaci
 
 [Leer el README oficial original de Rhino](https://github.com/mozilla/rhino/blob/d878324a6f515c09d8ca49005fdd22b944b4df89/README.md). Este enlace está fijado al commit `d878324a6f515c09d8ca49005fdd22b944b4df89`, conservando el idioma original y el contexto de los enlaces relativos. El documento original se conserva sin traducir; esta página y sus versiones en otros idiomas describen esta bifurcación.
 
+# 2026-11-17
+
+###### 2026/11/17
+
+* `Nuevo` Los depuradores pueden vigilar escrituras (puntos de interrupción de datos): el nuevo `DataWatches` vigila las propiedades de datos propias de los objetos, los elementos de arreglos y, en modo interpretado, las variables (locales guardadas en registros, variables de clausura, globales, `let` de bloque y de nivel superior), y entrega cada valor nuevo en el hilo que escribe, justo después de la escritura; `Object.defineProperty` solo informa un valor cambiado. No se pueden vigilar accesores, propiedades integradas, objetos Java, arreglos tipados, proxies, propiedades de solo lectura ni constantes; sin vigilancias, una escritura de propiedad solo cuesta una prueba de bit más
+
 # 2026-11-13
 
 ###### 2026/11/13

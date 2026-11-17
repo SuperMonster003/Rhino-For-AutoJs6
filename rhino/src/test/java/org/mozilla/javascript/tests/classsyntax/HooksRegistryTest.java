@@ -25,18 +25,19 @@ import org.junit.jupiter.api.Test;
  * AutoJs6 class syntax: {@code docs/autojs6/class-syntax/HOOKS.md} is the single source of truth
  * for the fork's hook lines (AGENTS.md 7.1 / 7.2). The marked lines in {@code rhino/src/main/java}
  * and, from P6 on, in the upstream test sources under {@code tests/src} must match the hook table
- * file by file and marker by marker, and every listed new file must exist.
+ * file by file and marker by marker, and every listed new file must exist. The data breakpoint
+ * hooks of 3-Probe (marker {@code data breakpoints}) are registered in the same table.
  */
 class HooksRegistryTest {
 
-    private static final String[] MARKERS = {"class syntax", "async"};
+    private static final String[] MARKERS = {"class syntax", "async", "data breakpoints"};
 
     private static final String[] SOURCES = {"rhino/src/main/java", "tests/src"};
 
     // | `path` | class syntax | 3 | ... |
     private static final Pattern HOOK_ROW =
             Pattern.compile(
-                    "^\\|\\s*`([^`]+\\.java)`\\s*\\|\\s*(class syntax|async)\\s*\\|\\s*(\\d+)\\s*\\|");
+                    "^\\|\\s*`([^`]+\\.java)`\\s*\\|\\s*(class syntax|async|data breakpoints)\\s*\\|\\s*(\\d+)\\s*\\|");
 
     // - `path` ...
     private static final Pattern NEW_FILE =

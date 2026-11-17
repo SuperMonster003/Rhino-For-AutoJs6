@@ -208,6 +208,14 @@ public abstract class AInterpreter<T extends ACallFrame<T, U>, U extends ACompil
             return offsets;
         }
 
+        ACallFrame<?, ?> watchFrame() { // AutoJs6: data breakpoints
+            return frame.varSource; // AutoJs6: data breakpoints
+        } // AutoJs6: data breakpoints
+
+        int watchOffset(String name) { // AutoJs6: data breakpoints
+            return getOffsets().getOrDefault(name, -1); // AutoJs6: data breakpoints
+        } // AutoJs6: data breakpoints
+
         private static Map<String, Integer> buildOffsets(ACallFrame<?, ?> frame) {
             var desc = frame.fnOrScript.getDescriptor();
             int varCount = desc.getParamAndVarCount();

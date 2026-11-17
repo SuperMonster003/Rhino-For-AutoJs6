@@ -1799,6 +1799,7 @@ public abstract class ScriptableObject extends SlotMapOwner<Scriptable>
             }
 
             if (info.value != NOT_FOUND) {
+                DataWatches.defining(slot, info.value); // AutoJs6: data breakpoints
                 slot.value = info.value;
             } else if (existing == null) {
                 // Ensure we don't get a zombie value if we have switched a lot

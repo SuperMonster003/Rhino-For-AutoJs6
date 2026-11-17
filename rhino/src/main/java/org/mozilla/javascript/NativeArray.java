@@ -735,6 +735,24 @@ public class NativeArray extends ScriptableObject implements List {
         return getLength();
     }
 
+    // AutoJs6: data breakpoints: a watched element needs a slot, like defineOwnProperty above
+    void leaveDenseForWatch() { // AutoJs6: data breakpoints
+        Object[] values = dense; // AutoJs6: data breakpoints
+        if (values == null) { // AutoJs6: data breakpoints
+            return; // AutoJs6: data breakpoints
+        } // AutoJs6: data breakpoints
+        dense = null; // AutoJs6: data breakpoints
+        denseOnly = false; // AutoJs6: data breakpoints
+        for (int i = 0; i < values.length && i < length; i++) { // AutoJs6: data breakpoints
+            if (values[i] != NOT_FOUND) { // AutoJs6: data breakpoints
+                if (!isExtensible()) { // AutoJs6: data breakpoints
+                    setAttributes(i, 0); // AutoJs6: data breakpoints
+                } // AutoJs6: data breakpoints
+                put(i, this, values[i]); // AutoJs6: data breakpoints
+            } // AutoJs6: data breakpoints
+        } // AutoJs6: data breakpoints
+    } // AutoJs6: data breakpoints
+
     /**
      * Change the value of the internal flag that determines whether all storage is handed by a
      * dense backing array rather than an associative store.

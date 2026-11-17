@@ -64,6 +64,12 @@ AutoJs6 從 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar` 引用完整 JAR. 宿主
 
 此處按日期記錄本分支的維護變更. Rhino 官方發行歷史繼續保留於上游版本說明中, 不作為本分支的新版本記錄.
 
+### 2026-11-17
+
+###### 2026/11/17
+
+* `新增` 除錯器可以監看寫入 (資料中斷點): 新增 `DataWatches`, 監看物件的自有資料屬性, 陣列元素, 以及直譯模式下的變數 (暫存器中的區域變數, 閉包變數, 全域變數, 區塊與頂層的 `let`), 每次寫入之後在寫入的執行緒上收到新值; `Object.defineProperty` 只在值改變時通知. 存取器, 內建屬性, Java 物件, 型別化陣列, Proxy, 唯讀屬性與常數不能監看; 沒有監看時屬性寫入只多一次位元測試
+
 ### 2026-11-13
 
 ###### 2026/11/13
@@ -81,24 +87,6 @@ AutoJs6 從 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar` 引用完整 JAR. 宿主
 * `修復` 多執行緒下的 Promise: 其他執行緒敲定 `NativePromise` 時同時新增的反應不再遺失, 嵌入方可覆寫 `Context.forwardTask`, 把敲定交給有事件迴圈的執行緒, 並讓 `await` 回到 async 函式所在的執行緒恢復
 * `修復` Promise 裡的錯誤保持原樣: 執行器或反應因引擎錯誤失敗時, 拒絕原因與 `catch` 捕獲到的錯誤物件相同, 保留訊息, 位置與呼叫堆疊. 未處理的拒絕按發生順序報告
 * `修復` 擷取續體失敗時不再影響正在執行的函式: 原先捕獲這個錯誤之後, 產生器或 async 函式恢復時會回到錯誤的位置
-
-### 2026-11-02
-
-###### 2026/11/02
-
-* `新增` `async` / `await`: async 函式, 方法與箭頭函式, 傳回原生 `Promise`, `await` 之後的程式碼在微任務裡繼續; 解譯與編譯模式均可用
-* `新增` `for await` 與 async 產生器 (`async function*`), `Symbol.asyncIterator`, `yield*` 可委派非同步與同步迭代器, class 與物件字面值裡都能寫 async 方法
-* `最佳化` 嵌入方介面: `AsyncTracker` 可查詢暫停的 async 函式數量與首個暫停位置, `UnhandledRejectionTracker` 改為每個 `Context` 一份, 多個指令碼執行緒不再互相干擾
-* `修復` 編譯模式下產生器裡巢狀的 `try`: 內層重新拋出或內層 `finally` 裡有 `yield` 時, 外層 `catch` 接不到例外
-* `修復` 嚴格模式函式主體在產生器裡恢復執行時沿用了呼叫方的嚴格性, 現在總是按函式自身的嚴格性執行
-* `修復` `Promise.all` / `Promise.race` / `Promise.any` 在取迭代器之前先讀取 `resolve`, 取值拋錯時傳回被拒絕的 Promise; `then` 存取子拋錯時拒絕而不是向外拋出
-* `修復` `new Function` 產生的原始碼符合規範: 參數以 `//` 註解結尾時不再報錯, 產生器寫作 `function*`; `Function.prototype.toString` 可用於可呼叫的 `Proxy`
-* `修復` 可選鏈整條短路: `a?.b.c` 在 `a` 為 `null` / `undefined` 時整條得到 `undefined`, 後面的索引與引數不再求值; 只有 `?.` 才做判斷, `a?.b.c` 在 `a.b` 為 `undefined` 時依規範擲出 TypeError, `a?.b()` 在方法不存在時同樣擲出 TypeError; `eval?.()` 是間接呼叫, `delete a?.b.c` 短路時得到 `true`, 帶標籤範本與 `new a?.b()` 是語法錯誤
-* `修復` 區塊內的 `async` 函式與產生器宣告改為區塊級作用域, 區塊外讀不到, 也不再覆寫外層同名變數; 一般函式的行為不變
-* `修復` 編譯模式下產生器與 `async` 函式裡巢狀的 `yield` / `await` 按書寫的位置求值: `yield [g(1), yield 'x']` 先呼叫 `g(1)`, `await (u ? await g() : 2)` 在 `u` 為假時不再呼叫 `g()`; `[a, b] = [1, yield 2]` 不再報 `$0` 未定義
-* `修復` `switch` 各 `case` 裡的函式宣告在進入 `switch` 時就初始化, 沒走到的 `case` 裡宣告的函式也能呼叫; 非嚴格模式下外層的同名變數要走到宣告時才賦值
-* `修復` 除錯模式下, 含 `for-of`, 解構, `class ... extends`, `for await` 的指令碼不再因為讀取行號失敗而無法編譯
-* `修復` 區塊內的函式宣告與 `switch` 裡的一樣: 進入區塊時就初始化, 非嚴格模式下外層的同名變數要走到宣告時才賦值, 解構的 `catch` 參數綁定了同一個名字時不賦值. 帶標籤的函式宣告 (`l: function f() {}`) 也提前初始化
 
 [完整分支維護記錄](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.changelog/CHANGELOG-zh-Hant-TW.md)
 

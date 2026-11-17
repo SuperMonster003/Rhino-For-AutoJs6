@@ -17,6 +17,10 @@ public class StandardSlot<T extends PropHolder<T>> extends Slot<T> {
     private int indexOrHash;
     private short attributes;
 
+    // AutoJs6: data breakpoints: hidden attribute of a slot with data watches (DataWatches)
+    static final int WATCHED = 0x4000; // AutoJs6: data breakpoints
+    static final int SPECIAL = ScriptableObject.READONLY | WATCHED; // AutoJs6: data breakpoints
+
     StandardSlot(Object name, int index, int attributes) {
         super();
         this.attributes = (short) attributes;
@@ -54,10 +58,12 @@ public class StandardSlot<T extends PropHolder<T>> extends Slot<T> {
         attributes = (short) oldSlot.getAttributes();
         name = oldSlot.getName();
         indexOrHash = oldSlot.getIndexOrHash();
+        DataWatches.copied(oldSlot, this); // AutoJs6: data breakpoints
     }
 
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
+        attributes &= ~WATCHED; // AutoJs6: data breakpoints
         if (name != null) {
             indexOrHash = name.hashCode();
         }
@@ -70,6 +76,26 @@ public class StandardSlot<T extends PropHolder<T>> extends Slot<T> {
 
     @Override
     public boolean setValue(Object value, T owner, T start, boolean isThrow) {
+        if ((attributes & SPECIAL) != 0) { // AutoJs6: data breakpoints
+            return special(value, owner, start, isThrow); // AutoJs6: data breakpoints
+        } // AutoJs6: data breakpoints
+        if (owner == start) { // AutoJs6: data breakpoints
+            this.value = value; // AutoJs6: data breakpoints
+            return true; // AutoJs6: data breakpoints
+        } // AutoJs6: data breakpoints
+        return false; // AutoJs6: data breakpoints
+    } // AutoJs6: data breakpoints
+
+    // AutoJs6: data breakpoints: read-only or watched, out of line so the fast path stays small
+    private boolean special(Object v, T owner, T start, boolean t) { // AutoJs6: data breakpoints
+        if ((attributes & WATCHED) != 0) { // AutoJs6: data breakpoints
+            return DataWatches.setWatched(this, v, owner, start, t); // AutoJs6: data breakpoints
+        } // AutoJs6: data breakpoints
+        return setPlain(v, owner, start, t); // AutoJs6: data breakpoints
+    } // AutoJs6: data breakpoints
+
+    boolean setPlain( // AutoJs6: data breakpoints
+            Object value, T owner, T start, boolean isThrow) { // AutoJs6: data breakpoints
         if ((attributes & ScriptableObject.READONLY) != 0) {
             if ((attributes & ScriptableObject.STRICTLY_READONLY) != 0 || isThrow) {
                 throw ScriptRuntime.typeErrorById("msg.modify.readonly", getName());
@@ -85,14 +111,26 @@ public class StandardSlot<T extends PropHolder<T>> extends Slot<T> {
 
     @Override
     int getAttributes() {
-        return attributes;
+        return attributes & ~WATCHED; // AutoJs6: data breakpoints
     }
 
     @Override
     void setAttributes(int value) {
         ScriptableObject.checkValidAttributes(value);
-        attributes = (short) value;
+        attributes = (short) (value | (attributes & WATCHED)); // AutoJs6: data breakpoints
     }
+
+    boolean isWatched() { // AutoJs6: data breakpoints
+        return (attributes & WATCHED) != 0; // AutoJs6: data breakpoints
+    } // AutoJs6: data breakpoints
+
+    void setWatched(boolean watched) { // AutoJs6: data breakpoints
+        if (watched) { // AutoJs6: data breakpoints
+            attributes |= WATCHED; // AutoJs6: data breakpoints
+        } else { // AutoJs6: data breakpoints
+            attributes &= ~WATCHED; // AutoJs6: data breakpoints
+        } // AutoJs6: data breakpoints
+    } // AutoJs6: data breakpoints
 
     @Override
     protected void throwNoSetterException(T start, Object newValue) {

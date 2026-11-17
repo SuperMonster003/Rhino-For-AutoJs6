@@ -7,6 +7,15 @@
     "dependency": "Dependency"
   },
   "$data": {
+    "2026-11-17": {
+      "released_date": "2026/11/17",
+      "entries": [
+        {
+          "category": "feature",
+          "text": "Debuggers can watch writes (data breakpoints): the new `DataWatches` watches own data properties of objects, array elements and, in interpreted mode, variables (locals kept in registers, closure variables, globals, block and top-level `let`), and hands every new value to the debugger on the writing thread right after the write; `Object.defineProperty` reports only a changed value. Accessors, built-in properties, Java objects, typed arrays, proxies, read-only properties and constants cannot be watched; without watches a property write costs one more bit test"
+        }
+      ]
+    },
     "2026-11-13": {
       "released_date": "2026/11/13",
       "entries": [

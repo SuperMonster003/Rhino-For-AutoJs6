@@ -70,6 +70,7 @@ public abstract class ACallFrame<T extends ACallFrame<T, U>, U extends ACompiler
     public final boolean useActivation;
 
     public ACallFrame<T, U> varSource;
+    DataWatches.RegisterWatch[] dataWatches; // AutoJs6: data breakpoints
     public final int localShift;
     public final short emptyStackTop;
     public Object throwable;

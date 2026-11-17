@@ -3253,6 +3253,10 @@ public final class Interpreter extends AInterpreter<CallFrame, InterpreterData<?
             if ((varAttributes[state.indexReg] & ScriptableObject.READONLY) == 0) {
                 vars[state.indexReg] = frame.stack[frame.stackTop];
                 varDbls[state.indexReg] = frame.doubleStack[frame.stackTop];
+                if (frame.varSource.dataWatches != null) { // AutoJs6: data breakpoints
+                    var f = frame.varSource; // AutoJs6: data breakpoints
+                    DataWatches.localWritten(cx, f, state.indexReg); // AutoJs6: data breakpoints
+                } // AutoJs6: data breakpoints
             }
             return null;
         }
@@ -3279,6 +3283,10 @@ public final class Interpreter extends AInterpreter<CallFrame, InterpreterData<?
             if ((varAttributes[state.indexReg] & ScriptableObject.READONLY) == 0) {
                 vars[state.indexReg] = frame.stack[frame.stackTop];
                 varDbls[state.indexReg] = frame.doubleStack[frame.stackTop];
+                if (frame.varSource.dataWatches != null) { // AutoJs6: data breakpoints
+                    var f = frame.varSource; // AutoJs6: data breakpoints
+                    DataWatches.localWritten(cx, f, state.indexReg); // AutoJs6: data breakpoints
+                } // AutoJs6: data breakpoints
             }
             return null;
         }
@@ -3383,6 +3391,10 @@ public final class Interpreter extends AInterpreter<CallFrame, InterpreterData<?
                     }
                 }
             }
+            if (frame.varSource.dataWatches != null) { // AutoJs6: data breakpoints
+                var f = frame.varSource; // AutoJs6: data breakpoints
+                DataWatches.localWritten(cx, f, state.indexReg); // AutoJs6: data breakpoints
+            } // AutoJs6: data breakpoints
             ++frame.pc;
             return null;
         }

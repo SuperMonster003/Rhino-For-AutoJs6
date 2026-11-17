@@ -64,6 +64,12 @@ AutoJs6 从 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar` 引用完整 JAR. 宿主
 
 此处按日期记录本分支的维护变更. Rhino 官方发行历史继续保留在上游发行说明中, 不作为本分支的新版本记录.
 
+### 2026-11-17
+
+###### 2026/11/17
+
+* `新增` 调试器可以监视写入 (数据断点): 新增 `DataWatches`, 监视对象的自有数据属性, 数组元素, 以及解释模式下的变量 (寄存器里的局部变量, 闭包变量, 全局变量, 块级与顶层的 `let`), 每次写入之后在写入的线程上收到新值; `Object.defineProperty` 只在值改变时通知. 访问器, 内建属性, Java 对象, 类型化数组, Proxy, 只读属性与常量不能监视; 没有监视时属性写入只多一次位测试
+
 ### 2026-11-13
 
 ###### 2026/11/13
@@ -81,24 +87,6 @@ AutoJs6 从 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar` 引用完整 JAR. 宿主
 * `修复` 多线程下的 Promise: 其他线程落定 `NativePromise` 时同时添加的反应不再丢失, 嵌入方可覆盖 `Context.forwardTask`, 把落定交给有事件循环的线程, 并让 `await` 回到 async 函数所在的线程恢复
 * `修复` Promise 里的错误保持原样: 执行器或反应因引擎错误失败时, 拒绝原因与 `catch` 捕获到的错误对象相同, 保留消息, 位置与调用栈. 未处理的拒绝按发生顺序报告
 * `修复` 捕获续体失败时不再影响正在运行的函数: 原先捕获到这个错误之后, 生成器或 async 函数恢复时会回到错误的位置
-
-### 2026-11-02
-
-###### 2026/11/02
-
-* `新增` `async` / `await`: async 函数, 方法与箭头函数, 返回原生 `Promise`, `await` 之后的代码在微任务里继续; 解释与编译模式均可用
-* `新增` `for await` 与 async 生成器 (`async function*`), `Symbol.asyncIterator`, `yield*` 可委托异步与同步迭代器, class 与对象字面量里都能写 async 方法
-* `优化` 嵌入方接口: `AsyncTracker` 可查询挂起的 async 函数数量与首个挂起位置, `UnhandledRejectionTracker` 改为每个 `Context` 一份, 多个脚本线程不再互相串扰
-* `修复` 编译模式下生成器里嵌套的 `try`: 内层重新抛出或内层 `finally` 里有 `yield` 时, 外层 `catch` 接不到异常
-* `修复` 严格模式函数体在生成器里恢复执行时沿用了调用方的严格性, 现在总是按函数自身的严格性执行
-* `修复` `Promise.all` / `Promise.race` / `Promise.any` 在取迭代器之前先读取 `resolve`, 取值抛错时返回被拒绝的 Promise; `then` 访问器抛错时拒绝而不是向外抛出
-* `修复` `new Function` 生成的源码符合规范: 参数以 `//` 注释结尾时不再报错, 生成器写作 `function*`; `Function.prototype.toString` 可用于可调用的 `Proxy`
-* `修复` 可选链整条短路: `a?.b.c` 在 `a` 为 `null` / `undefined` 时整条得 `undefined`, 后面的下标与实参不再求值; 只有 `?.` 才做判断, `a?.b.c` 在 `a.b` 为 `undefined` 时按规范抛 TypeError, `a?.b()` 在方法不存在时同样抛 TypeError; `eval?.()` 是间接调用, `delete a?.b.c` 短路时得 `true`, 带标签模板与 `new a?.b()` 是语法错误
-* `修复` 块内的 `async` 函数与生成器声明改为块级作用域, 块外读不到, 也不再覆盖外层同名变量; 普通函数的行为不变
-* `修复` 编译模式下生成器与 `async` 函数里嵌套的 `yield` / `await` 按书写的位置求值: `yield [g(1), yield 'x']` 先调用 `g(1)`, `await (u ? await g() : 2)` 在 `u` 为假时不再调用 `g()`; `[a, b] = [1, yield 2]` 不再报 `$0` 未定义
-* `修复` `switch` 各 `case` 里的函数声明在进入 `switch` 时就初始化, 没走到的 `case` 里声明的函数也能调用; 非严格模式下外层的同名变量要走到声明时才赋值
-* `修复` 调试模式下, 含 `for-of`, 解构, `class ... extends`, `for await` 的脚本不再因为读取行号失败而无法编译
-* `修复` 块内的函数声明与 `switch` 里的一样: 进入块时就初始化, 非严格模式下外层的同名变量要走到声明时才赋值, 解构的 `catch` 参数绑定了同一个名字时不赋值. 带标签的函数声明 (`l: function f() {}`) 也提前初始化
 
 [完整分支维护记录](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.changelog/CHANGELOG-zh-Hans.md)
 

@@ -64,6 +64,12 @@ AutoJs6 référence le JAR complet à l'emplacement `libs/org-mozilla-rhino-2_0_
 
 Cet historique consigne par date les changements de maintenance de cette variante. L'historique des versions officielles de Rhino reste dans les notes de version amont et n'est pas présenté comme de nouvelles versions de cette variante.
 
+### 2026-11-17
+
+###### 2026/11/17
+
+* `Fonctionnalité` Les débogueurs peuvent surveiller les écritures (points d'arrêt sur données): le nouveau `DataWatches` surveille les propriétés de données propres des objets, les éléments de tableau et, en mode interprété, les variables (locales gardées dans des registres, variables de fermeture, globales, `let` de bloc et de premier niveau), et transmet chaque nouvelle valeur sur le thread qui écrit, juste après l'écriture; `Object.defineProperty` ne signale qu'une valeur modifiée. Les accesseurs, propriétés intégrées, objets Java, tableaux typés, proxys, propriétés en lecture seule et constantes ne peuvent pas être surveillés; sans surveillance, une écriture de propriété ne coûte qu'un test de bit de plus
+
 ### 2026-11-13
 
 ###### 2026/11/13
@@ -81,24 +87,6 @@ Cet historique consigne par date les changements de maintenance de cette variant
 * `Correction` Promise sur plusieurs threads: une réaction ajoutée pendant qu'un autre thread règle une `NativePromise` n'est plus perdue, et l'application hôte peut redéfinir `Context.forwardTask` pour régler la promesse sur un thread doté d'une boucle d'événements et reprendre `await` sur le thread de la fonction async
 * `Correction` Les erreurs dans les Promises gardent leur forme: quand un exécuteur ou une réaction échoue sur une erreur du moteur, le rejet porte le même objet d'erreur que celui reçu par `catch`, avec son message, sa position et sa pile. Les rejets non traités sont signalés dans l'ordre où ils sont survenus
 * `Correction` L'échec de la capture d'une continuation ne perturbe plus la fonction en cours: après avoir intercepté cette erreur, un générateur ou une fonction async reprenait au mauvais endroit
-
-### 2026-11-02
-
-###### 2026/11/02
-
-* `Fonctionnalité` `async` / `await` : fonctions, méthodes et fonctions fléchées async qui renvoient une `Promise` native, le code après `await` reprend dans une microtâche ; modes interprété et compilé
-* `Fonctionnalité` `for await` et générateurs async (`async function*`), `Symbol.asyncIterator`, `yield*` qui délègue aux itérateurs asynchrones et synchrones, méthodes async dans les classes et les littéraux d'objet
-* `Amélioration` Intégration : `AsyncTracker` donne le nombre de fonctions async suspendues et le premier point de suspension, `UnhandledRejectionTracker` existe désormais par `Context`, les threads de script ne se mélangent plus
-* `Correction` `try` imbriqués dans les générateurs en mode compilé : le `catch` extérieur manquait l'exception quand le bloc intérieur la relançait ou avait un `yield` dans son `finally`
-* `Correction` Le corps d'une fonction stricte repris dans un générateur prenait le mode de son appelant ; il s'exécute maintenant toujours avec le sien
-* `Correction` `Promise.all` / `Promise.race` / `Promise.any` lisent `resolve` avant l'itérateur et rejettent si cette lecture échoue ; un accesseur `then` qui lève une exception rejette au lieu de la propager
-* `Correction` `new Function` construit sa source selon la spécification : un paramètre terminé par un commentaire `//` n'échoue plus et les générateurs s'écrivent `function*` ; `Function.prototype.toString` fonctionne sur un `Proxy` appelable
-* `Correction` Les chaînes optionnelles court-circuitent en entier: si `a` vaut `null` ou `undefined`, toute l'expression `a?.b.c` vaut `undefined` et les indices et arguments suivants ne sont pas évalués. Seul `?.` teste sa valeur: `a?.b.c` lève donc une TypeError si `a.b` vaut `undefined`, et `a?.b()` de même si la méthode n'existe pas. `eval?.()` est un appel indirect, `delete a?.b.c` vaut `true` en cas de court-circuit, et un gabarit étiqueté sur une chaîne ou `new a?.b()` sont des erreurs de syntaxe
-* `Correction` Les déclarations de fonctions `async` et de générateurs dans un bloc ont une portée de bloc: elles ne sont plus visibles hors du bloc et n'écrasent plus une variable externe de même nom; les fonctions ordinaires ne changent pas
-* `Correction` En mode compilé, un `yield` ou `await` imbriqué dans un autre s'exécute là où il est écrit dans les générateurs et les fonctions `async`: `yield [g(1), yield 'x']` appelle d'abord `g(1)`, et `await (u ? await g() : 2)` n'appelle plus `g()` quand `u` est faux. `[a, b] = [1, yield 2]` n'échoue plus avec `$0` non défini
-* `Correction` Les déclarations de fonction dans les `case` d'un `switch` sont initialisées à l'entrée du `switch`: une fonction déclarée dans un `case` non exécuté peut être appelée; en mode non strict, une variable externe du même nom n'est affectée qu'en atteignant la déclaration
-* `Correction` En mode débogage, les scripts avec `for-of`, déstructuration, `class ... extends` ou `for await` ne refusent plus de compiler faute de pouvoir lire leurs numéros de ligne
-* `Correction` Les déclarations de fonction dans un bloc fonctionnent comme celles d'un `switch`: elles sont initialisées à l'entrée du bloc, et en mode non strict une variable externe du même nom n'est affectée qu'en atteignant la déclaration, et pas du tout si un paramètre `catch` déstructuré lie ce nom. Les déclarations de fonction étiquetées (`l: function f() {}`) sont elles aussi initialisées à l'avance
 
 [Historique complet de maintenance de la variante](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.changelog/CHANGELOG-fr.md)
 

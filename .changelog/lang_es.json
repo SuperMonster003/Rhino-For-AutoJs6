@@ -7,6 +7,15 @@
     "dependency": "Dependencia"
   },
   "$data": {
+    "2026-11-17": {
+      "released_date": "2026/11/17",
+      "entries": [
+        {
+          "category": "feature",
+          "text": "Los depuradores pueden vigilar escrituras (puntos de interrupción de datos): el nuevo `DataWatches` vigila las propiedades de datos propias de los objetos, los elementos de arreglos y, en modo interpretado, las variables (locales guardadas en registros, variables de clausura, globales, `let` de bloque y de nivel superior), y entrega cada valor nuevo en el hilo que escribe, justo después de la escritura; `Object.defineProperty` solo informa un valor cambiado. No se pueden vigilar accesores, propiedades integradas, objetos Java, arreglos tipados, proxies, propiedades de solo lectura ni constantes; sin vigilancias, una escritura de propiedad solo cuesta una prueba de bit más"
+        }
+      ]
+    },
     "2026-11-13": {
       "released_date": "2026/11/13",
       "entries": [
