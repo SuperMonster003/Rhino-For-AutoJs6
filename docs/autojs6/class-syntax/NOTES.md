@@ -1432,3 +1432,30 @@ default void onExceptionThrown(Context cx, Throwable ex, boolean willBeCaught) {
 ### 证据与清理
 
 证据目录 `build/upstream-sync/rhino-q69-20261113/` (git 忽略): 复现 `repro/` (源码 `q69a.js`, `q69b.js`, `nest.js`, `Embed.java`, `Cont.java`; 修前 `pre-fix-up.txt` (上游 82e0fa065), `pre-fix-b01.txt`, `pre-fix-4a33.txt`, 三份相同; 修后 `post-fix.txt`), 定向 `targeted.log`, 全量 `full-tests.log`, `full-time.txt`, `full-failures.txt`, `now.names`, 逐类例数 `class-counts.txt` 与 `class-counts-diff.txt` (`counts.py`), 修后 jar 构建与复现的脚本 `postfix_and_full.sh`. 隔离克隆, 临时 jar 与本会话的 Gradle 守护进程已在会话结束前清理.
+
+## 3-Probe P10.2a 数据断点写入钩子 (2026-11-17, 子会话 probe-dbp-core)
+
+### 结论
+
+3-Probe 的数据断点 (附录 C Q74, 3-Probe Q34 = A) 只监视写入, 钩子按 3-Probe P10.1 评估推荐的写法 C2 (3-Probe T226) 实现; 没有监视时属性写入只多一次位测试 (与原有的 `READONLY` 判断合成), 寄存器写入多一次空值判断. G8441 上未启用时与原 jar 同进程比都在 1.05 内 (数字见附录 A "基线 P10.2a").
+
+### 改法
+
+- 新文件 `DataWatches` (公开 API, 在 `org.mozilla.javascript` 包内以便访问槽): `checkProperty` / `watchProperty` 监视对象的自有数据属性与数组元素 (键为名称, 符号或 `Integer` 下标), `checkVariable` / `watchVariable` 监视作用域里的变量 (调试器 `onEnter` 收到的寄存器视图, `NativeCall`, `LocalScope`, `TopLevel` 先自己的槽再 `globalThis`); `Watch` (`getKey`, `getOwner`, `isRegister`, `isValid`, `cancel`); `Listener.onWrite(cx, watch, newValue)` 在写入的线程上调用, 值已写入 (`Object.defineProperty` 在写入之前, 只在值改变时), 可能在槽表的锁或内建函数之内, 无 Context 的线程上 `cx` 为 null, 监听器抛出的异常被忽略; 不能监视的原因 `Unwatchable` = NOT_FOUND / ACCESSOR / BUILT_IN / READ_ONLY / NOT_SUPPORTED.
+- 钩子 72 行 (HOOKS.md 第 3 节): `StandardSlot` 的隐藏位 `WATCHED` 0x4000 (`getAttributes` 去掉, `setAttributes` 保留, 反序列化清除), `setValue` 把它与 `READONLY` 合成一次位测试, 命中后转到单独的方法 `special` (只读判断与监视都在里面), 原方法体改名 `setPlain`; 复制构造函数复制监视 (`copyScope`, 槽表扩容); `ScriptableObject.setSlotValue` 补一处 (`defineProperty` 带 value 的旁路); `NativeArray.leaveDenseForWatch` (监视元素时转出密集存储, 不转回); `ACallFrame.dataWatches` 与 `SETVAR` / `SETVAR1` / `VAR_INC_DEC` 写后各一次空值判断; `AInterpreter.DebugScope` 的帧与寄存器下标访问.
+- 监视表: 槽用 `WeakHashMap<Slot, SlotWatch[]>`, 监视持对象的弱引用 (删除, 改成访问器, 回收后 `isValid` 为 false); 寄存器挂在帧上的链表里, 帧退出时由调试器取消 (帧被回收前一直有效).
+- 与 spike 的差异: `defineProperty` 只在值改变时报 (`Object.freeze` 以原值重定义每个属性, spike 的写法会误报一次); 同一位置可挂多个监视; 监听器异常被吞掉.
+
+### 回归测试
+
+`rhino/src/test/java/org/mozilla/javascript/tests/classsyntax/DataWatchesTest.java` 12 例, 解释与编译两种模式 (寄存器只在解释模式): 属性写入 (=, 复合赋值, 自增, `Object.assign`, 解构), `defineProperty` (同值与只改特性不报), 隐藏位不外露与冻结后不再写入, 原型遮蔽不算原型属性的写入, 删除与替换后失效, 数组元素 (`fill` / `reverse` / `sort`, `length` 为 BUILT_IN, 空位 NOT_FOUND, 缩短 `length` 后失效), 全局变量 / 顶层与块级 `let` (每次迭代复制作用域时跟随) / `const` 为 READ_ONLY, 闭包变量 (外层返回后仍有效), 寄存器局部变量, 寄存器常量与取消, 不支持的位置, 符号键 / 多个监听器 / 无 Context 线程的写入.
+
+### 进度
+
+- 代码提交 687816a46: `DataWatches`, 钩子 72 行, `HooksRegistryTest` 认新标记, `DataWatchesTest`, HOOKS.md (1187 -> 1259 行), fork changelog 2026-11-17 新功能一条 (10 语言, 生成的 CHANGELOG / README 同步). 文档提交: 本节, ROADMAP 附录 A "基线 P10.2a", 附录 C Q74 与 Q73 结果.
+- 全量与开销见附录 A "基线 P10.2a". 测量方法: spike 的 `DalvikBench` 驱动 (同一 `app_process` 里两个 `PathClassLoader`) 单进程跑一次时同一 jar 的两份之间也能差 4% - 14% (装载顺序与 JIT 状态), 所以改为 8 个独立进程, 每个进程交替运行两份 jar 并轮换先后, 取各进程中位数比值的中位数, 另做 A / A 空白对照.
+- 宿主: jar 随 3-Probe P10.2b (宿主调试核心) 一起换入, 那时跑宿主单测, debug / inrt 构建与设备用例.
+
+### 证据与清理
+
+`build/upstream-sync/probe-dbp-core-20261117/` (git 忽略): `full-tests.log`, `full-time.txt`, `full-failures.txt`, `now.names` / `base.names` / `names.diff` (空), `bench/` (A / B jar, 改写后的 spike harness, `multi.py`, 三次设备测量的原始输出 `art-run1.txt` / `art-multi-AB.txt` / `art-multi-AA.txt` 与汇总). 隔离克隆与设备上的 `/data/local/tmp/probe-dbp-core` 在会话结束时清理.
