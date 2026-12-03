@@ -15,7 +15,7 @@
 - [Русский [ru]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ru.md)
 - العربية [ar] # الحالية
 
-Rhino for AutoJs6 هو فرع من محرك JavaScript المسمى Rhino مخصص لـ [AutoJs6](http://project.autojs6.com). يستند هذا المستودع إلى Mozilla Rhino ويحافظ على التوافق مع Android والتكامل مع التطبيق المضيف, ويوفر الشفرة المصدرية للمحرك وطريقة بناء ملف JAR الكامل الذي يستخدمه AutoJs6.
+Rhino for AutoJs6 هو فرع من محرك JavaScript المسمى Rhino مخصص لـ [AutoJs6](https://github.com/SuperMonster003/AutoJs6). يستند هذا المستودع إلى Mozilla Rhino ويحافظ على التوافق مع Android والتكامل مع التطبيق المضيف, ويوفر الشفرة المصدرية للمحرك وطريقة بناء ملف JAR الكامل الذي يستخدمه AutoJs6.
 
 ## وثائق Rhino الرسمية الأصلية
 
@@ -56,9 +56,9 @@ git submodule update --init
 
 يشير AutoJs6 إلى ملف JAR الكامل في `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar`. تنشئ مهمة `slimRhinoJar` في التطبيق المضيف حزمة تشغيل Android بإزالة JLine ومترجم JVM المحسن ومكونات JFR, مع الاحتفاظ بالمفسر وXML ودعم تصحيح الأخطاء. تتطلب تحديثات المحرك أيضا التحقق من ترجمة التطبيق المضيف وتعبئة D8/APK وسلوك البرامج النصية المعنية; نجاح بناء Rhino وحده لا يثبت نجاح هذه الجوانب.
 
-## المشاريع ذات الصلة والملاحظات
+## المشاريع ذات الصلة
 
-[مستودع AutoJs6](http://project.autojs6.com) / [وثائق البرمجة النصية لـ AutoJs6](https://docs.autojs6.com) / [الإبلاغ عن مشاكل هذا الفرع](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). يمكن الوصول إلى واجهات Rhino العامة وإرشادات المساهمة في المشروع الأصلي عبر رابط الوثائق الرسمية الأصلية.
+[مستودع AutoJs6](https://github.com/SuperMonster003/AutoJs6) / [وثائق البرمجة النصية لـ AutoJs6](https://supermonster003.github.io/AutoJs6-Documentation) / [سجل مشاكل هذا الفرع](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). يمكن الوصول إلى واجهات Rhino العامة وإرشادات المساهمة في المشروع الأصلي عبر رابط الوثائق الرسمية الأصلية.
 
 ## سجل صيانة الفرع
 

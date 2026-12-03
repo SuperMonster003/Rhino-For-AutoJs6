@@ -15,7 +15,7 @@
 - [Русский [ru]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ar.md)
 
-Rhino for AutoJs6는 [AutoJs6](http://project.autojs6.com)용 Rhino JavaScript 엔진의 포크입니다. Mozilla Rhino를 기반으로 Android 호환성과 호스트 통합을 유지하며, AutoJs6에서 사용하는 엔진 소스와 전체 JAR 빌드 방법을 제공합니다.
+Rhino for AutoJs6는 [AutoJs6](https://github.com/SuperMonster003/AutoJs6)용 Rhino JavaScript 엔진의 포크입니다. Mozilla Rhino를 기반으로 Android 호환성과 호스트 통합을 유지하며, AutoJs6에서 사용하는 엔진 소스와 전체 JAR 빌드 방법을 제공합니다.
 
 ## Rhino 공식 문서 원본
 
@@ -56,9 +56,9 @@ git submodule update --init
 
 AutoJs6는 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar`의 전체 JAR을 참조합니다. 호스트의 `slimRhinoJar` 작업은 JLine, JVM 최적화 컴파일러 및 JFR 구성 요소를 제거하고 인터프리터, XML 및 디버깅 기능을 유지하는 Android 런타임 패키지를 생성합니다. 엔진 업데이트 시 호스트 컴파일, D8/APK 패키징 및 관련 스크립트 동작도 검증해야 합니다. Rhino 빌드만 성공했다고 이러한 검증을 대신할 수는 없습니다.
 
-## 관련 프로젝트 및 의견
+## 관련 프로젝트
 
-[AutoJs6 저장소](http://project.autojs6.com) / [AutoJs6 스크립트 문서](https://docs.autojs6.com) / [이 포크의 문제 보고](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Rhino의 일반 API 및 업스트림 기여 지침은 원본 공식 문서 링크에서 확인할 수 있습니다.
+[AutoJs6 저장소](https://github.com/SuperMonster003/AutoJs6) / [AutoJs6 스크립트 문서](https://supermonster003.github.io/AutoJs6-Documentation) / [이 포크의 문제 기록](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Rhino의 일반 API 및 업스트림 기여 지침은 원본 공식 문서 링크에서 확인할 수 있습니다.
 
 ## 포크 유지 관리 이력
 

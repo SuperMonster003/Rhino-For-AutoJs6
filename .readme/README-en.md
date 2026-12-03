@@ -15,7 +15,7 @@
 - [Русский [ru]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ar.md)
 
-Rhino for AutoJs6 is a fork of the Rhino JavaScript engine for [AutoJs6](http://project.autojs6.com). Based on Mozilla Rhino, this repository maintains Android compatibility and host integration, providing the engine source and a build entry for the complete JAR used by AutoJs6.
+Rhino for AutoJs6 is a fork of the Rhino JavaScript engine for [AutoJs6](https://github.com/SuperMonster003/AutoJs6). Based on Mozilla Rhino, this repository maintains Android compatibility and host integration, providing the engine source and a build entry for the complete JAR used by AutoJs6.
 
 ## Original official Rhino documentation
 
@@ -56,9 +56,9 @@ git submodule update --init
 
 AutoJs6 references the complete JAR at `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar`. The host's `slimRhinoJar` task derives an Android runtime package, removing JLine, the JVM optimizing compiler and JFR components while retaining the interpreter, XML and debugging support. Engine updates also require validation of host compilation, D8/APK packaging and relevant script behavior; a successful Rhino build alone does not establish these results.
 
-## Related projects and feedback
+## Related projects
 
-[AutoJs6 repository](http://project.autojs6.com) / [AutoJs6 scripting documentation](https://docs.autojs6.com) / [Issues for this fork](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). General Rhino APIs and upstream contribution guidance are available through the original official documentation entry.
+[AutoJs6 repository](https://github.com/SuperMonster003/AutoJs6) / [AutoJs6 scripting documentation](https://supermonster003.github.io/AutoJs6-Documentation) / [Issue history of this fork](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). General Rhino APIs and upstream contribution guidance are available through the original official documentation entry.
 
 ## Fork maintenance history
 

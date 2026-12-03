@@ -15,7 +15,7 @@
 - [Русский [ru]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ar.md)
 
-Rhino for AutoJs6 est une variante du moteur JavaScript Rhino destinée à [AutoJs6](http://project.autojs6.com). Fondé sur Mozilla Rhino, ce dépôt maintient la compatibilité Android et l'intégration dans l'application hôte, et fournit le code source du moteur ainsi que la procédure de construction du JAR complet utilisé par AutoJs6.
+Rhino for AutoJs6 est une variante du moteur JavaScript Rhino destinée à [AutoJs6](https://github.com/SuperMonster003/AutoJs6). Fondé sur Mozilla Rhino, ce dépôt maintient la compatibilité Android et l'intégration dans l'application hôte, et fournit le code source du moteur ainsi que la procédure de construction du JAR complet utilisé par AutoJs6.
 
 ## Documentation officielle originale de Rhino
 
@@ -56,9 +56,9 @@ git submodule update --init
 
 AutoJs6 référence le JAR complet à l'emplacement `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar`. La tâche `slimRhinoJar` de l'application hôte produit un paquet d'exécution Android en retirant JLine, le compilateur d'optimisation JVM et les composants JFR, tout en conservant l'interpréteur, XML et le débogage. Une mise à jour du moteur exige aussi de valider la compilation de l'hôte, la création D8/APK et le comportement des scripts concernés; la seule réussite de la construction de Rhino ne suffit pas à établir ces résultats.
 
-## Projets associés et retours
+## Projets associés
 
-[Dépôt AutoJs6](http://project.autojs6.com) / [Documentation des scripts AutoJs6](https://docs.autojs6.com) / [Signalements pour cette variante](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Les API générales de Rhino et les consignes de contribution amont sont accessibles par le lien vers la documentation officielle originale.
+[Dépôt AutoJs6](https://github.com/SuperMonster003/AutoJs6) / [Documentation des scripts AutoJs6](https://supermonster003.github.io/AutoJs6-Documentation) / [Historique des signalements de cette variante](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Les API générales de Rhino et les consignes de contribution amont sont accessibles par le lien vers la documentation officielle originale.
 
 ## Historique de maintenance de la variante
 

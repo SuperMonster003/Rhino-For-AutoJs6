@@ -15,7 +15,7 @@
 - Русский [ru] # текущий
 - [العربية [ar]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ar.md)
 
-Rhino for AutoJs6 - форк движка JavaScript Rhino для [AutoJs6](http://project.autojs6.com). Этот репозиторий на основе Mozilla Rhino поддерживает совместимость с Android и интеграцию с приложением, предоставляя исходный код движка и способ сборки полного JAR, используемого AutoJs6.
+Rhino for AutoJs6 - форк движка JavaScript Rhino для [AutoJs6](https://github.com/SuperMonster003/AutoJs6). Этот репозиторий на основе Mozilla Rhino поддерживает совместимость с Android и интеграцию с приложением, предоставляя исходный код движка и способ сборки полного JAR, используемого AutoJs6.
 
 ## Исходная официальная документация Rhino
 
@@ -56,9 +56,9 @@ git submodule update --init
 
 AutoJs6 использует полный JAR по пути `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar`. Задача `slimRhinoJar` приложения создает пакет среды выполнения Android, удаляя JLine, оптимизирующий компилятор JVM и компоненты JFR, но сохраняя интерпретатор, XML и поддержку отладки. При обновлении движка также необходимо проверять компиляцию приложения, упаковку D8/APK и поведение соответствующих скриптов; успешная сборка одного Rhino не заменяет эти проверки.
 
-## Связанные проекты и обратная связь
+## Связанные проекты
 
-[Репозиторий AutoJs6](http://project.autojs6.com) / [Документация по скриптам AutoJs6](https://docs.autojs6.com) / [Сообщения о проблемах этого форка](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Общие API Rhino и правила участия в исходном проекте доступны по ссылке на исходную официальную документацию.
+[Репозиторий AutoJs6](https://github.com/SuperMonster003/AutoJs6) / [Документация по скриптам AutoJs6](https://supermonster003.github.io/AutoJs6-Documentation) / [История сообщений о проблемах этого форка](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Общие API Rhino и правила участия в исходном проекте доступны по ссылке на исходную официальную документацию.
 
 ## История сопровождения форка
 

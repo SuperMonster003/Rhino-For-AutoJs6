@@ -15,7 +15,7 @@
 - [Русский [ru]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ar.md)
 
-Rhino for AutoJs6 是面向 [AutoJs6](http://project.autojs6.com) 的 Rhino JavaScript 引擎分支. 本仓库在 Mozilla Rhino 的基础上维护 Android 兼容性与宿主集成适配, 为 AutoJs6 提供引擎源码和完整 JAR 的构建入口.
+Rhino for AutoJs6 是面向 [AutoJs6](https://github.com/SuperMonster003/AutoJs6) 的 Rhino JavaScript 引擎分支. 本仓库在 Mozilla Rhino 的基础上维护 Android 兼容性与宿主集成适配, 为 AutoJs6 提供引擎源码和完整 JAR 的构建入口.
 
 ## 原始 Rhino 官方文档
 
@@ -56,9 +56,9 @@ git submodule update --init
 
 AutoJs6 从 `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar` 引用完整 JAR. 宿主的 `slimRhinoJar` 任务生成 Android 运行时包, 移除 JLine, JVM 优化编译器与 JFR 组件, 保留解释器, XML 和调试能力. 更新引擎时还需验证宿主的编译, D8/APK 打包与相关脚本行为; 单独构建 Rhino 成功不能替代这些验证.
 
-## 相关项目与反馈
+## 相关项目
 
-[AutoJs6 仓库](http://project.autojs6.com) / [AutoJs6 脚本文档](https://docs.autojs6.com) / [本分支问题反馈](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Rhino 通用 API 与上游贡献说明可从原始官方文档入口查阅.
+[AutoJs6 仓库](https://github.com/SuperMonster003/AutoJs6) / [AutoJs6 脚本文档](https://supermonster003.github.io/AutoJs6-Documentation) / [本分支的问题记录](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Rhino 通用 API 与上游贡献说明可从原始官方文档入口查阅.
 
 ## 分支维护记录
 

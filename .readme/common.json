@@ -9,7 +9,7 @@
   "upstream_repository_url": "https://github.com/mozilla/rhino",
   "upstream_documentation_url": "https://rhino.github.io",
   "upstream_releases_url": "https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/RELEASE-NOTES.md",
-  "host_url": "http://project.autojs6.com",
-  "host_docs_url": "https://docs.autojs6.com",
+  "host_url": "https://github.com/SuperMonster003/AutoJs6",
+  "host_docs_url": "https://supermonster003.github.io/AutoJs6-Documentation",
   "license_url": "https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/LICENSE.txt"
 }

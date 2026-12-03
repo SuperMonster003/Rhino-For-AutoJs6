@@ -15,7 +15,7 @@
 - [Русский [ru]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ar.md)
 
-Rhino for AutoJs6 es una bifurcación del motor JavaScript Rhino para [AutoJs6](http://project.autojs6.com). Basado en Mozilla Rhino, este repositorio mantiene la compatibilidad con Android y la integración con la aplicación anfitriona, y proporciona el código fuente del motor y el procedimiento para compilar el JAR completo que utiliza AutoJs6.
+Rhino for AutoJs6 es una bifurcación del motor JavaScript Rhino para [AutoJs6](https://github.com/SuperMonster003/AutoJs6). Basado en Mozilla Rhino, este repositorio mantiene la compatibilidad con Android y la integración con la aplicación anfitriona, y proporciona el código fuente del motor y el procedimiento para compilar el JAR completo que utiliza AutoJs6.
 
 ## Documentación oficial original de Rhino
 
@@ -56,9 +56,9 @@ git submodule update --init
 
 AutoJs6 referencia el JAR completo en `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar`. La tarea `slimRhinoJar` de la aplicación anfitriona genera un paquete de ejecución para Android eliminando JLine, el compilador optimizador para JVM y los componentes JFR, y conserva el intérprete, XML y la depuración. Las actualizaciones del motor también requieren validar la compilación de la aplicación anfitriona, el empaquetado D8/APK y el comportamiento de los scripts correspondientes; compilar Rhino correctamente por sí solo no acredita estos resultados.
 
-## Proyectos relacionados y comentarios
+## Proyectos relacionados
 
-[Repositorio de AutoJs6](http://project.autojs6.com) / [Documentación de scripts de AutoJs6](https://docs.autojs6.com) / [Incidencias de esta bifurcación](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Las API generales de Rhino y las instrucciones para contribuir al proyecto original están disponibles en el enlace a su documentación oficial original.
+[Repositorio de AutoJs6](https://github.com/SuperMonster003/AutoJs6) / [Documentación de scripts de AutoJs6](https://supermonster003.github.io/AutoJs6-Documentation) / [Historial de incidencias de esta bifurcación](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Las API generales de Rhino y las instrucciones para contribuir al proyecto original están disponibles en el enlace a su documentación oficial original.
 
 ## Historial de mantenimiento de la bifurcación
 

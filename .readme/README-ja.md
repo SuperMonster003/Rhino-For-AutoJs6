@@ -15,7 +15,7 @@
 - [Русский [ru]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ru.md)
 - [العربية [ar]](https://github.com/SuperMonster003/Rhino-For-AutoJs6/blob/master/.readme/README-ar.md)
 
-Rhino for AutoJs6 は [AutoJs6](http://project.autojs6.com) 向けの Rhino JavaScript エンジンの派生版です. Mozilla Rhino を基に Android 互換性とホストへの統合を維持し, AutoJs6 が使用するエンジンのソースコードと完全な JAR のビルド手順を提供します.
+Rhino for AutoJs6 は [AutoJs6](https://github.com/SuperMonster003/AutoJs6) 向けの Rhino JavaScript エンジンの派生版です. Mozilla Rhino を基に Android 互換性とホストへの統合を維持し, AutoJs6 が使用するエンジンのソースコードと完全な JAR のビルド手順を提供します.
 
 ## Rhino 公式ドキュメントの原文
 
@@ -56,9 +56,9 @@ git submodule update --init
 
 AutoJs6 は `libs/org-mozilla-rhino-2_0_0-SNAPSHOT.jar` の完全な JAR を参照します. ホストの `slimRhinoJar` タスクは JLine, JVM 用の最適化コンパイラと JFR コンポーネントを除去し, インタープリタ, XML とデバッグ機能を保持した Android ランタイムパッケージを生成します. エンジンの更新ではホストのコンパイル, D8/APK のパッケージ化と関連スクリプトの動作も検証する必要があります. Rhino 単体のビルド成功だけではこれらを確認できません.
 
-## 関連プロジェクトとフィードバック
+## 関連プロジェクト
 
-[AutoJs6 リポジトリ](http://project.autojs6.com) / [AutoJs6 スクリプトドキュメント](https://docs.autojs6.com) / [本派生版の問題報告](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Rhino の一般的な API と上流への貢献手順は, 公式ドキュメント原文へのリンクから参照できます.
+[AutoJs6 リポジトリ](https://github.com/SuperMonster003/AutoJs6) / [AutoJs6 スクリプトドキュメント](https://supermonster003.github.io/AutoJs6-Documentation) / [本派生版の問題の記録](https://github.com/SuperMonster003/Rhino-For-AutoJs6/issues). Rhino の一般的な API と上流への貢献手順は, 公式ドキュメント原文へのリンクから参照できます.
 
 ## 派生版の保守履歴
 
