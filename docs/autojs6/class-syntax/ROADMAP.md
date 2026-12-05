@@ -110,7 +110,7 @@
 - 保留 `AGENTS.md` 第二节列出的全部定制 (XML/UI, 本地化, Context/VMBridge, Android 反射容错, SlotMapOwner synchronized, ByteBuffer 经 java.nio.Buffer, 宿主接口, 打包). 新代码同样遵守 Android 兼容约束: minSdk 24, 不用 API 26+ 的 JDK 类 (java.util.Base64 之类靠宿主脱糖的例外要写明), ByteBuffer 状态操作经 `java.nio.Buffer`.
 - 新增或改动的上游文件行必须带 `// AutoJs6:` 标记; 新功能尽量放新文件 (T2).
 - fork 全量测试 (rhino / rhino-xml / rhino-engine / rhino-tools / tests) 在每阶段结束时跑一次, 用 `.python/junit_failures.py` 与上一阶段 (首次与 2026-10-24 同步基线, 见附录 A) 对照, 不允许新增失败; `spotlessCheck`, `git diff --check`, `.python/generate_markdown.py --check` 通过.
-- 宿主工作区 `D:/idea-projects/AutoJs6` 多会话共用: 只 `git add` 自己的文件, 共享文件 (changelog JSON 与生成的 md) 只暂存自己的 hunk; 宿主构建与设备占用先在 `C:/Users/wu2du/AppData/Roaming/Claude/side-session-notes/local_8ab23cdc-d795-4973-9379-2554a76c2967/locks.md` 登记并错开; 不碰 `assets/modules` 以外会话在改的文件; 守护进程按 PID 结束, 不用 `gradlew --stop`; 手机上需人工确认的对话框由维护者操作.
+- 宿主工作区 `D:/idea-projects/AutoJs6` 多会话共用: 只 `git add` 自己的文件, 共享文件 (changelog JSON 与生成的 md) 只暂存自己的 hunk; 宿主构建与设备占用先在 `<side-session-notes>/local_8ab23cdc-d795-4973-9379-2554a76c2967/locks.md` 登记并错开; 不碰 `assets/modules` 以外会话在改的文件; 守护进程按 PID 结束, 不用 `gradlew --stop`; 手机上需人工确认的对话框由维护者操作.
 - 宿主 changelog 只改 `.changelog/lang_zh-Hans.json` 当前开发版本, 其他语言由维护者同步; fork changelog 10 种语言都写, 用生成器重生成 md.
 - 全部文案 (changelog, 注释, 错误消息, 文档) 用半角标点; 过程说明与汇报用简体中文.
 - 不为了省额度在会话中途切换模型; 子会话用 claude-opus-5-5, effort xhigh.
